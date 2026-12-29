@@ -1,0 +1,24 @@
+[package]
+name = "vibeflow-db"
+description = "VibeFlow persistence (SQLite, PostgreSQL, MySQL, MariaDB): schema with the original table and column names, migrations, generic repositories"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+vibeflow-config.workspace = true
+vibeflow-core.workspace = true
+base64.workspace = true
+serde_json.workspace = true
+sqlx = { workspace = true, features = ["postgres", "mysql", "tls-rustls-ring-webpki"] }
+tokio.workspace = true
+chrono.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

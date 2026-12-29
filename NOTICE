@@ -1,0 +1,105 @@
+VibeFlow
+Copyright 2026 VibeFlow contributors
+Licensed under the Apache License, Version 2.0 (file LICENSE).
+
+VibeFlow is an independent implementation written in Rust. It is not affiliated with, or
+endorsed by, the projects and companies named below.
+
+Third-party content included in this product
+--------------------------------------------
+
+1. Marketplace templates (assets/marketplaces) and the field descriptions of the nodes
+   (assets/nodes/catalog.json) are derived from Flowise 3.1.4.
+   Copyright (c) 2023-present FlowiseAI, Inc. Licensed under the Apache License, Version 2.0.
+   Changes: names of the original product and remote icons removed, unsupported fields removed,
+   nodes of VibeFlow added. The names of the regions of AWS and Vertex AI in that catalogue come
+   from packages/components/models.json. Nothing comes from the "packages/server/src/enterprise" folder,
+   which is under another license.
+   The prices of the chat models (assets/models/prices.json, used for the costs of the
+   evaluations) are taken from packages/components/models.json of the same release:
+   only the names and the costs per token are kept (scripts/gen_prices.py).
+
+2. Agent skills "skill-creator" and "mcp-builder" (assets/skills).
+   Copyright Anthropic, PBC. Licensed under the Apache License, Version 2.0
+   (LICENSE.txt in each folder).
+
+3. Rust libraries, under the MIT, Apache-2.0, BSD, ISC, Zlib, BSL-1.0, Unicode,
+   MPL-2.0, CDLA-Permissive-2.0 or CC0 licenses.
+   "cargo metadata" gives the exact list and versions of a build (Cargo.lock).
+
+4. QuickJS (through rquickjs), Copyright Fabrice Bellard and Charlie Gordon. MIT License.
+
+5. SQLite (through sqlx). Public domain.
+
+6. Default fonts of egui (graph view of the document stores): Ubuntu Light (Ubuntu Font Licence
+   1.0), Hack (MIT and Bitstream Vera), Noto Emoji (SIL Open Font License 1.1) and
+   emoji-icon-font (MIT).
+
+7. Drawing of PDF pages: hayro (MIT or Apache-2.0), which includes the fonts Foxit Sans, Serif,
+   Fixed, Symbol and Dingbats of PDFium, the character maps of Adobe and the CGATS colour data
+   (CC0 1.0). Licence of the fonts:
+
+   Copyright 2014 PDFium Authors. All rights reserved.
+
+   Redistribution and use in source and binary forms, with or without
+   modification, are permitted provided that the following conditions are
+   met:
+
+      * Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+      * Redistributions in binary form must reproduce the above
+   copyright notice, this list of conditions and the following disclaimer
+   in the documentation and/or other materials provided with the
+   distribution.
+      * Neither the name of Google Inc. nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+   THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+   "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+   LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+   A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+   OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+   SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+   LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+   DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+   THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+   (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+   OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+   Licence of the character maps:
+
+   Copyright 1990-2023 Adobe. All rights reserved.
+
+   Redistribution and use in source and binary forms, with or without
+   modification, are permitted provided that the following conditions are
+   met:
+
+   Redistributions of source code must retain the above copyright notice,
+   this list of conditions and the following disclaimer.
+
+   Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+
+   Neither the name of Adobe nor the names of its contributors may be
+   used to endorse or promote products derived from this software without
+   specific prior written permission.
+
+   THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+   "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+   LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+   A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+   HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+   SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+   LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+   DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+   THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+   (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+   OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+8. Token vocabularies of OpenAI (through tiktoken-rs), used by the Token Text Splitter.
+   Copyright (c) 2022 OpenAI, Shantanu Jain. MIT License.
+
+The names of model providers and services are trademarks of their owners. They are used only to
+designate the services that VibeFlow can call.

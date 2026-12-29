@@ -1,0 +1,29 @@
+[package]
+name = "vibeflow-engine"
+description = "VibeFlow Agentflow V2 execution engine: queue scheduler, joins, conditions, loops, iterations, human-in-the-loop"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+vibeflow-core.workspace = true
+vibeflow-flow-model.workspace = true
+vibeflow-vars.workspace = true
+vibeflow-node-api = { workspace = true, features = ["runtime"] }
+serde.workspace = true
+serde_json.workspace = true
+async-trait.workspace = true
+tokio-util.workspace = true
+futures.workspace = true
+chrono.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+vibeflow-nodes-agentflow.workspace = true
+
+[lints]
+workspace = true

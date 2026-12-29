@@ -1,0 +1,22 @@
+# Template, never tested. Install the program in /usr/local/bin and create the account:
+#   sudo useradd --system --home /var/lib/vibeflow --shell /usr/sbin/nologin vibeflow
+[Unit]
+Description=VibeFlow server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=vibeflow
+Group=vibeflow
+StateDirectory=vibeflow
+WorkingDirectory=/var/lib/vibeflow
+EnvironmentFile=-/etc/vibeflow.env
+ExecStart=/usr/local/bin/vibeflow start --host 127.0.0.1 --data-dir /var/lib/vibeflow
+Restart=on-failure
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

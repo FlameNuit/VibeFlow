@@ -1,0 +1,5 @@
+# The same files on every system: scripts and texts embedded in the program keep Unix line endings.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary

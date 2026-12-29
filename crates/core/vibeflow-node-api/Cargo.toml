@@ -1,0 +1,22 @@
+[package]
+name = "vibeflow-node-api"
+description = "VibeFlow node contract: serializable node/credential descriptors (native + wasm) and, behind the `runtime` feature, the execution traits implemented by node families."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+default = []
+runtime = ["dep:async-trait", "dep:tokio-util", "dep:futures"]
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+vibeflow-flow-model.workspace = true
+async-trait = { workspace = true, optional = true }
+tokio-util = { workspace = true, optional = true }
+futures = { workspace = true, optional = true }
+
+[lints]
+workspace = true

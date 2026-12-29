@@ -1,0 +1,26 @@
+# Template, never tested. Only for MODE=queue: same account, same data folder and same
+# /etc/vibeflow.env as vibeflow.service, with MODE=queue and REDIS_URL. Several workers on one
+# machine are not needed: raise WORKER_CONCURRENCY instead.
+[Unit]
+Description=VibeFlow worker
+After=network-online.target redis.service
+Wants=network-online.target
+
+[Service]
+User=vibeflow
+Group=vibeflow
+StateDirectory=vibeflow
+WorkingDirectory=/var/lib/vibeflow
+EnvironmentFile=/etc/vibeflow.env
+ExecStart=/usr/local/bin/vibeflow worker --data-dir /var/lib/vibeflow
+Restart=on-failure
+RestartSec=5
+# The running jobs have thirty seconds to finish.
+TimeoutStopSec=45
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

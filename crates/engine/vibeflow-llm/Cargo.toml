@@ -1,0 +1,34 @@
+[package]
+name = "vibeflow-llm"
+description = "VibeFlow LLM abstractions: chat models (OpenAI-compatible, Azure, Ollama, Anthropic, Gemini, mock), streaming, tool calls, embeddings."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+async-trait.workspace = true
+futures.workspace = true
+reqwest.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tracing.workspace = true
+base64.workspace = true
+bytes.workspace = true
+uuid.workspace = true
+# Signature of the requests to AWS.
+chrono.workspace = true
+crc32fast = "1"
+hex.workspace = true
+hmac.workspace = true
+sha2.workspace = true
+# Service accounts of Google Cloud.
+jsonwebtoken.workspace = true
+
+[dev-dependencies]
+axum.workspace = true
+
+[lints]
+workspace = true

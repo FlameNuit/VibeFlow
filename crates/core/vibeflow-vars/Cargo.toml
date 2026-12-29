@@ -1,0 +1,13 @@
+[package]
+name = "vibeflow-vars"
+description = "VibeFlow variable resolution ({{question}}, $flow, $vars, $form, node outputs) shared by the engine and the editor."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+regex-lite.workspace = true
+
+[lints]
+workspace = true

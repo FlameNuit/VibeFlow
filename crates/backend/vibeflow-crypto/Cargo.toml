@@ -1,0 +1,27 @@
+[package]
+name = "vibeflow-crypto"
+description = "VibeFlow secrets: crypto-js compatible AES credentials, JWT meta encryption, API key hashing, key files"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+thiserror.workspace = true
+aes.workspace = true
+cbc.workspace = true
+md-5.workspace = true
+sha2.workspace = true
+base64.workspace = true
+hex.workspace = true
+rand.workspace = true
+scrypt.workspace = true
+bcrypt.workspace = true
+subtle.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

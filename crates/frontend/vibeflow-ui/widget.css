@@ -1,0 +1,18 @@
+
+/* Widget only. The rules of the page win on the host element: what it inherits stops at .vf. */
+:host([data-full]){display:block;width:100%;height:100%;min-height:320px}:host([data-full])>div{height:100%}
+:host([data-page]){height:100vh;height:100dvh}
+.vf{all:initial;display:block;box-sizing:border-box;font:400 14px/1.45 Inter,Roboto,"Segoe UI",Arial,sans-serif;color:var(--text);text-align:left;scrollbar-width:thin;scrollbar-color:var(--scroll) transparent}
+.vf.full,.vf.full>.win{position:relative;height:100%}
+.vf:not(.full){position:fixed;width:0;height:0;right:0;bottom:0;z-index:2147483000}
+.win{display:flex;overflow:hidden;background:var(--bg)}.win .chat{min-width:0}
+.bubble>.win{position:fixed;width:min(var(--w),calc(100vw - 24px));height:min(var(--h),calc(100vh - var(--bottom) - var(--side) - 24px));bottom:calc(var(--bottom) + var(--side) + 12px);
+right:clamp(12px,var(--right),max(12px,calc(100vw - min(var(--w),100vw - 24px) - 12px)));border-radius:16px;box-shadow:0 8px 40px rgba(0,0,0,.35)}
+.bubble.below>.win{top:calc(100vh - var(--bottom) + 12px);bottom:auto;height:min(var(--h),calc(var(--bottom) - 24px))}.bubble.below>.hint{top:calc(100vh - var(--bottom) + 10px);bottom:auto}
+.round{position:fixed;right:var(--right);bottom:var(--bottom);width:var(--side);height:var(--side);border:0;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;background:var(--primary-d);color:#fff;box-shadow:0 3px 14px rgba(0,0,0,.35);touch-action:none;transition:transform .12s}
+.round:hover{transform:scale(1.06)}.round svg.i{width:55%;height:55%}.round img{width:60%;height:60%;object-fit:contain;pointer-events:none}
+.hint{position:fixed;right:var(--right);bottom:calc(var(--bottom) + var(--side) + 10px);max-width:260px;padding:9px 13px;border-radius:12px;background:#111;color:#fff;box-shadow:0 3px 14px rgba(0,0,0,.3);overflow-wrap:anywhere}
+.terms{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.4);backdrop-filter:blur(4px)}
+.terms>div{max-width:360px;padding:22px;border-radius:14px;background:var(--paper);display:flex;flex-direction:column;gap:14px;text-align:center}
+.vf:not(.full) .dlg{max-width:min(600px,calc(100vw - 24px))}
+@media(max-width:640px){.vf .bubble>.win{inset:0;width:100%;height:100%;border-radius:0}.round.open{display:none}}

@@ -1,0 +1,129 @@
+[workspace]
+resolver = "3"
+members = ["crates/*/*"]
+# Native crates built by `cargo build` at the root. The WASM front-end crates are built by
+# `trunk` (crates/frontend/vibeflow-ui) and the desktop shell by `cargo build -p vibeflow-desktop`.
+default-members = ["crates/core/*", "crates/backend/*", "crates/engine/*", "crates/server/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "Apache-2.0"
+authors = ["VibeFlow contributors"]
+repository = "https://github.com/FlameNuit/VibeFlow"
+
+[workspace.dependencies]
+# --- internal crates ---
+vibeflow-core = { path = "crates/core/vibeflow-core" }
+vibeflow-flow-model = { path = "crates/core/vibeflow-flow-model" }
+vibeflow-vars = { path = "crates/core/vibeflow-vars" }
+vibeflow-node-api = { path = "crates/core/vibeflow-node-api" }
+vibeflow-config = { path = "crates/backend/vibeflow-config" }
+vibeflow-crypto = { path = "crates/backend/vibeflow-crypto" }
+vibeflow-db = { path = "crates/backend/vibeflow-db" }
+vibeflow-auth = { path = "crates/backend/vibeflow-auth" }
+vibeflow-queue = { path = "crates/backend/vibeflow-queue" }
+vibeflow-llm = { path = "crates/engine/vibeflow-llm" }
+vibeflow-tools-native = { path = "crates/engine/vibeflow-tools-native" }
+vibeflow-js = { path = "crates/engine/vibeflow-js" }
+vibeflow-rag = { path = "crates/engine/vibeflow-rag" }
+vibeflow-kg = { path = "crates/engine/vibeflow-kg" }
+vibeflow-vectorstores = { path = "crates/engine/vibeflow-vectorstores" }
+vibeflow-mcp = { path = "crates/engine/vibeflow-mcp" }
+vibeflow-nodes-agentflow = { path = "crates/engine/vibeflow-nodes-agentflow" }
+vibeflow-engine = { path = "crates/engine/vibeflow-engine" }
+vibeflow-api = { path = "crates/server/vibeflow-api" }
+vibeflow-server = { path = "crates/server/vibeflow-server" }
+
+# --- shared (native + wasm) ---
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+chrono = { version = "0.4", default-features = false, features = ["serde", "clock", "std"] }
+thiserror = "2"
+regex-lite = "0.1"
+
+# --- native ---
+anyhow = "1"
+tokio = { version = "1", features = ["full"] }
+tokio-util = { version = "0.7", features = ["rt"] }
+futures = "0.3"
+async-trait = "0.1"
+axum = { version = "0.8", features = ["multipart", "macros"] }
+tower = "0.5"
+tower-http = { version = "0.6", features = ["cors", "trace", "limit", "catch-panic", "compression-gzip", "set-header", "normalize-path"] }
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "sqlite", "chrono", "uuid", "macros", "migrate"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls", "multipart", "gzip", "http2"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json", "fmt"] }
+tracing-appender = "0.2"
+jsonwebtoken = "9"
+bcrypt = "0.17"
+scrypt = { version = "0.11", default-features = false, features = ["std"] }
+aes = "0.8"
+cbc = { version = "0.1", features = ["std"] }
+md-5 = "0.10"
+sha2 = "0.10"
+hmac = "0.12"
+base64 = "0.22"
+hex = "0.4"
+rand = "0.8"
+subtle = "2"
+clap = { version = "4", features = ["derive", "env"] }
+dotenvy = "0.15"
+dashmap = "6"
+bytes = "1"
+mime_guess = "2"
+rust-embed = { version = "8", features = ["mime-guess"] }
+cron = "0.15"
+chrono-tz = "0.10"
+sysinfo = { version = "0.37", default-features = false, features = ["system"] }
+rquickjs = "0.15"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+walkdir = "2"
+similar = "2"
+globset = "0.4"
+ignore = "0.4"
+regex = "1"
+cookie = "0.18"
+urlencoding = "2"
+serde-saphyr = { version = "3.1", default-features = false, features = ["deserialize"] }
+lettre = { version = "0.11", default-features = false, features = ["builder", "hostname", "smtp-transport", "tokio1-rustls", "ring", "webpki-roots"] }
+tempfile = "3"
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
+
+[profile.dev]
+opt-level = 0
+debug = 1
+
+[profile.dev.package."*"]
+opt-level = 1
+
+# The simulation of the graph view is heavy: without optimisation it cannot be judged.
+[profile.dev.package.vibeflow-graph-view]
+opt-level = 3
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = "symbols"
+panic = "unwind"
+
+# Size-optimised profile used by trunk for the WASM front-end.
+[profile.wasm-release]
+inherits = "release"
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+
+[profile.wasm-release.package.vibeflow-graph-view]
+opt-level = 3
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }

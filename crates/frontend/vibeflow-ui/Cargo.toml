@@ -1,0 +1,38 @@
+[package]
+name = "vibeflow-ui"
+description = "VibeFlow web interface (Leptos, WebAssembly)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+vibeflow-core.workspace = true
+vibeflow-flow-model.workspace = true
+vibeflow-vars.workspace = true
+console_error_panic_hook = "0.1"
+js-sys = "0.3"
+leptos = { version = "0.8", features = ["csr"] }
+leptos_router = "0.8"
+pulldown-cmark.workspace = true
+serde_json.workspace = true
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+
+[dependencies.web-sys]
+version = "0.3"
+features = [
+    "AbortController", "AbortSignal", "CssStyleDeclaration", "Blob", "BlobPropertyBag", "Clipboard", "ClipboardEvent", "DataTransfer",
+    "Document", "DocumentFragment", "DomParser", "DomRect", "DragEvent", "Element", "Event", "EventTarget", "File", "FileList", "FileReader", "FormData", "Headers",
+    "HtmlAnchorElement", "HtmlAudioElement", "HtmlElement", "HtmlMediaElement", "HtmlInputElement", "HtmlSelectElement", "HtmlTextAreaElement", "KeyboardEvent",
+    "Location", "MediaDevices", "MediaRecorder", "MediaRecorderOptions", "MediaStream", "MediaStreamConstraints",
+    "MediaStreamTrack", "MediaSource", "MediaSourceReadyState", "SourceBuffer", "BlobEvent", "MessageEvent", "MouseEvent", "Navigator", "Node", "PointerEvent", "ReadableStream", "ReadableStreamDefaultReader",
+    "Request", "RequestCredentials", "RequestInit", "Response", "Selection", "ShadowRoot", "Storage", "SupportedType", "Url", "WheelEvent", "Window",
+]
+
+# chrono and uuid need the browser clock and random source.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+uuid = { workspace = true, features = ["js"] }
+
+[lints]
+workspace = true

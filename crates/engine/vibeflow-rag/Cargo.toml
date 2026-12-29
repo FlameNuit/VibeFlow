@@ -1,0 +1,48 @@
+[package]
+name = "vibeflow-rag"
+description = "Document loaders and text splitters of the document stores"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+vibeflow-llm.workspace = true
+vibeflow-node-api.workspace = true
+base64.workspace = true
+calamine = "0.38"
+csv = "1.4"
+futures.workspace = true
+hex.workspace = true
+ignore.workspace = true
+# JPEG only; the version of the other crates of the workspace.
+image = { version = "0.25", default-features = false, features = ["jpeg"] }
+# CCITT pictures of the scanned documents.
+hayro = "0.10"
+# Same version as pdf-extract.
+lopdf = { version = "0.42", default-features = false }
+pdf-extract = "0.12"
+quick-xml = "0.42"
+reqwest.workspace = true
+scraper = "0.29"
+serde_json.workspace = true
+sha2.workspace = true
+tantivy = { version = "0.27", default-features = false, features = ["mmap", "lz4-compression"] }
+# Token Text Splitter.
+tiktoken-rs = "0.12"
+tempfile.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+# Dialogue with the browser that opens the pages made by JavaScript.
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect", "handshake"] }
+unicode-normalization = "0.1"
+urlencoding.workspace = true
+walkdir.workspace = true
+zip.workspace = true
+
+[dev-dependencies]
+fax = "0.2"
+axum.workspace = true
+
+[lints]
+workspace = true

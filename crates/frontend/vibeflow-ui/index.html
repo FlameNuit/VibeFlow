@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VibeFlow</title>
+  <meta name="description" content="Build AI agents and workflows visually">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/png" href="/logo.png" sizes="256x256">
+  <link rel="apple-touch-icon" href="/logo.png">
+  <link data-trunk rel="css" href="style.css">
+  <link data-trunk rel="copy-file" href="public/logo.png">
+  <link data-trunk rel="copy-file" href="public/favicon.ico">
+  <link data-trunk rel="copy-file" href="public/web.js">
+  <link data-trunk rel="rust" data-bin="vibeflow-ui" data-cargo-profile-release="wasm-release" data-wasm-opt="0">
+  <link data-trunk rel="rust" data-bin="vibeflow-widget" data-type="worker" data-bindgen-target="web" data-cargo-profile-release="wasm-release" data-wasm-opt="0">
+  <link data-trunk rel="rust" href="../vibeflow-graph-view/Cargo.toml" data-type="worker" data-bindgen-target="web" data-cargo-profile-release="wasm-release" data-wasm-opt="0">
+  <script>window.graphView = async () => { const m = await import('/vibeflow-graph-view.js'); await m.default(); return m; };</script>
+  <script>document.documentElement.dataset.theme = localStorage.getItem('isDarkMode') === 'false' ? 'light' : 'dark';</script>
+</head>
+<body></body>
+</html>

@@ -1,0 +1,31 @@
+[package]
+name = "vibeflow-vectorstores"
+description = "External vector databases of the document stores"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+async-trait.workspace = true
+base64.workspace = true
+futures.workspace = true
+hex.workspace = true
+# Address of the servers of Couchbase Capella; version of the MongoDB driver.
+hickory-resolver = "0.26"
+# MongoDB Atlas. Its driver also finds the servers behind a `mongodb+srv://` address.
+mongodb = { version = "3.10", default-features = false, features = ["bson-3", "compat-3-3-0", "dns-resolver", "rustls-tls"] }
+redis = { version = "1", default-features = false, features = ["tokio-comp", "tokio-rustls-comp", "tls-rustls-webpki-roots"] }
+reqwest.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+sqlx = { workspace = true, features = ["postgres", "tls-rustls-ring-webpki"] }
+thiserror.workspace = true
+tokio.workspace = true
+urlencoding.workspace = true
+
+[dev-dependencies]
+axum.workspace = true
+
+[lints]
+workspace = true

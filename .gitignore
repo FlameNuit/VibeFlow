@@ -1,0 +1,6 @@
+/target
+/dist
+/ressources_docs/
+*.log
+.env
+/data

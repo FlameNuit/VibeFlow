@@ -1,0 +1,23 @@
+[package]
+name = "vibeflow-mcp"
+description = "Model Context Protocol client: stdio, Streamable HTTP and HTTP+SSE servers, as agent tools"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+vibeflow-node-api = { workspace = true, features = ["runtime"] }
+serde.workspace = true
+serde_json.workspace = true
+async-trait.workspace = true
+futures.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+reqwest.workspace = true
+
+[dev-dependencies]
+axum.workspace = true
+
+[lints]
+workspace = true

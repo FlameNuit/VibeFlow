@@ -1,0 +1,19 @@
+[package]
+name = "vibeflow-auth"
+description = "VibeFlow authentication primitives: JWT access/refresh tokens, logged-in user, password policy, permission checks"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+vibeflow-core.workspace = true
+vibeflow-crypto.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+jsonwebtoken.workspace = true
+chrono.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

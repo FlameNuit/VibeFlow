@@ -1,0 +1,11 @@
+[build]
+target = "index.html"
+dist = "../../../dist/ui"
+filehash = true
+public_url = "/"
+
+[serve]
+port = 8080
+
+[[proxy]]
+backend = "http://127.0.0.1:3011/api"

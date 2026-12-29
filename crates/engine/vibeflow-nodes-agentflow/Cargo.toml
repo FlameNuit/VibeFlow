@@ -1,0 +1,27 @@
+[package]
+name = "vibeflow-nodes-agentflow"
+description = "VibeFlow Agent Flows nodes (Start, LLM, Agent, Condition, Condition Agent, Human Input, Loop, Tool, Retriever, HTTP, Execute Flow, Custom Function, Direct Reply)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+vibeflow-node-api = { workspace = true, features = ["runtime"] }
+vibeflow-llm.workspace = true
+vibeflow-vars.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+async-trait.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+reqwest.workspace = true
+base64.workspace = true
+regex-lite.workspace = true
+tracing.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+urlencoding.workspace = true
+
+[lints]
+workspace = true

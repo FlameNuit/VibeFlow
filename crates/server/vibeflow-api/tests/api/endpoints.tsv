@@ -1,0 +1,306 @@
+GET	/ping		public	kept
+POST	/apikey	apikeys:create	any	kept
+GET	/apikey	apikeys:view	any	kept
+PUT	/apikey	apikeys:create,apikeys:update	any	id
+PUT	/apikey/:id	apikeys:create,apikeys:update	any	kept
+DELETE	/apikey	apikeys:delete	any	id
+DELETE	/apikey/:id	apikeys:delete	any	kept
+POST	/assistants	assistants:create	any	removed
+GET	/assistants	assistants:view	any	removed
+GET	/assistants/:id	assistants:view	any	removed
+PUT	/assistants	assistants:create,assistants:update	any	removed
+PUT	/assistants/:id	assistants:create,assistants:update	any	removed
+DELETE	/assistants	assistants:delete	any	removed
+DELETE	/assistants/:id	assistants:delete	any	removed
+GET	/assistants/components/chatmodels		any	removed
+GET	/assistants/components/docstores		any	removed
+GET	/assistants/components/tools		any	removed
+POST	/assistants/generate/instruction		any	removed
+POST	/attachments/:chatflowId/:chatId		public	kept
+POST	/chatflows	chatflows:create,chatflows:update,agentflows:create,agentflows:update	any	kept
+GET	/chatflows	chatflows:view,chatflows:update,agentflows:view,agentflows:update	any	kept
+GET	/chatflows/:id	chatflows:view,chatflows:update,chatflows:delete,agentflows:view,agentflows:update,agentflows:delete	any	kept
+GET	/chatflows/apikey		public	id
+GET	/chatflows/apikey/:apikey		public	kept
+PUT	/chatflows	chatflows:create,chatflows:update,agentflows:create,agentflows:update	any	id
+PUT	/chatflows/:id	chatflows:create,chatflows:update,agentflows:create,agentflows:update	any	kept
+DELETE	/chatflows	chatflows:delete,agentflows:delete,assistants:delete	any	id
+DELETE	/chatflows/:id	chatflows:delete,agentflows:delete,assistants:delete	any	kept
+POST	/chatflows/:id/webhook-secret	chatflows:update,agentflows:update	any	kept
+DELETE	/chatflows/:id/webhook-secret	chatflows:update,agentflows:update	any	kept
+GET	/chatflows/has-changed/:id/:lastUpdatedDateTime	chatflows:update,agentflows:update	any	kept
+GET	/chatflows/:id/schedule/status	chatflows:view,chatflows:update,agentflows:view,agentflows:update	any	kept
+PATCH	/chatflows/:id/schedule/enabled	chatflows:update,agentflows:update	any	kept
+GET	/chatflows/:id/schedule/trigger-logs	chatflows:view,chatflows:update,agentflows:view,agentflows:update	any	kept
+DELETE	/chatflows/:id/schedule/trigger-logs	chatflows:update,agentflows:update,executions:delete	any	kept
+GET	/chatflows-streaming		public	id
+GET	/chatflows-streaming/:id		public	kept
+POST	/chatmessage		any	kept
+POST	/chatmessage/:id		any	kept
+GET	/chatmessage		any	id
+GET	/chatmessage/:id		any	kept
+PUT	/chatmessage/abort		public	id
+PUT	/chatmessage/abort/:chatflowid/:chatid		public	kept
+DELETE	/chatmessage		any	id
+DELETE	/chatmessage/:id		any	kept
+GET	/chatflows-uploads		public	id
+GET	/chatflows-uploads/:id		public	kept
+GET	/components-credentials		any	kept
+GET	/components-credentials/:name		any	kept
+GET	/components-credentials-icon		public	id
+GET	/components-credentials-icon/:name		public	kept
+POST	/credentials	credentials:create	any	kept
+GET	/credentials	credentials:view	any	kept
+GET	/credentials/:id	credentials:create,credentials:update	any	kept
+GET	/credentials/:id/reveal	credentials:create,credentials:update	any	kept
+PUT	/credentials	credentials:create,credentials:update	any	id
+PUT	/credentials/:id	credentials:create,credentials:update	any	kept
+DELETE	/credentials	credentials:delete	any	id
+DELETE	/credentials/:id	credentials:delete	any	kept
+GET	/datasets	datasets:view	any	kept
+GET	/datasets/set	datasets:view	any	id
+GET	/datasets/set/:id	datasets:view	any	kept
+POST	/datasets/set	datasets:create	any	kept
+POST	/datasets/set/:id	datasets:create	any	kept
+PUT	/datasets/set	datasets:create,datasets:update	any	id
+PUT	/datasets/set/:id	datasets:create,datasets:update	any	kept
+DELETE	/datasets/set	datasets:delete	any	id
+DELETE	/datasets/set/:id	datasets:delete	any	kept
+POST	/datasets/rows	datasets:create	any	kept
+POST	/datasets/rows/:id	datasets:create	any	kept
+PUT	/datasets/rows	datasets:create,datasets:update	any	id
+PUT	/datasets/rows/:id	datasets:create,datasets:update	any	kept
+DELETE	/datasets/rows	datasets:delete	any	id
+DELETE	/datasets/rows/:id	datasets:delete	any	kept
+PATCH	/datasets/rows	datasets:delete	any	kept
+POST	/datasets/reorder	datasets:create,datasets:update	any	kept
+POST	/document-store/upsert		any	id
+POST	/document-store/upsert/:id		any	kept
+POST	/document-store/refresh		any	id
+POST	/document-store/refresh/:id		any	kept
+POST	/document-store/store	documentStores:create	any	kept
+GET	/document-store/store	documentStores:view	any	kept
+GET	/document-store/store/:id	documentStores:view,documentStores:update,documentStores:delete	any	kept
+PUT	/document-store/store/:id	documentStores:create,documentStores:update	any	kept
+DELETE	/document-store/store/:id	documentStores:delete	any	kept
+GET	/document-store/store-configs/:id/:loaderId	documentStores:view	any	kept
+GET	/document-store/components/loaders	documentStores:add-loader	any	kept
+DELETE	/document-store/loader/:id/:loaderId	documentStores:delete-loader	any	kept
+POST	/document-store/loader/preview	documentStores:preview-process	any	kept
+POST	/document-store/loader/save	documentStores:preview-process	any	kept
+POST	/document-store/loader/process/:loaderId	documentStores:preview-process	any	kept
+DELETE	/document-store/chunks/:storeId/:loaderId/:chunkId	documentStores:update,documentStores:delete	any	kept
+PUT	/document-store/chunks/:storeId/:loaderId/:chunkId	documentStores:update	any	kept
+GET	/document-store/chunks/:storeId/:fileId/:pageNo	documentStores:view	any	kept
+POST	/document-store/vectorstore/insert	documentStores:upsert-config	any	kept
+POST	/document-store/vectorstore/save	documentStores:upsert-config	any	kept
+DELETE	/document-store/vectorstore/:storeId	documentStores:upsert-config	any	kept
+POST	/document-store/vectorstore/query	documentStores:view	any	kept
+GET	/document-store/components/embeddings	documentStores:upsert-config	any	kept
+GET	/document-store/components/vectorstore	documentStores:upsert-config	any	kept
+GET	/document-store/components/recordmanager	documentStores:upsert-config	any	kept
+POST	/document-store/vectorstore/update	documentStores:upsert-config	any	kept
+POST	/document-store/generate-tool-desc/:id	documentStores:view	any	kept
+GET	/evaluations	evaluations:view	any	kept
+GET	/evaluations/:id	evaluations:view	any	kept
+DELETE	/evaluations/:id	evaluations:delete	any	kept
+POST	/evaluations	evaluations:create	any	kept
+GET	/evaluations/is-outdated/:id		any	kept
+POST	/evaluations/run-again/:id	evaluations:create,evaluations:run	any	kept
+GET	/evaluations/versions/:id	evaluations:view	any	kept
+PATCH	/evaluations	evaluations:delete	any	kept
+GET	/evaluators	evaluators:view	any	kept
+GET	/evaluators/:id	evaluators:view	any	kept
+POST	/evaluators	evaluators:create	any	kept
+POST	/evaluators/:id	evaluators:create	any	kept
+PUT	/evaluators	evaluators:create,evaluators:update	any	id
+PUT	/evaluators/:id	evaluators:create,evaluators:update	any	kept
+DELETE	/evaluators	evaluators:delete	any	id
+DELETE	/evaluators/:id	evaluators:delete	any	kept
+POST	/export-import/export	workspace:export	any	kept
+POST	/export-import/chatflow-messages	workspace:export	any	kept
+POST	/export-import/import	workspace:import	any	kept
+POST	/feedback		public	id
+POST	/feedback/:id		public	kept
+GET	/feedback		public	id
+GET	/feedback/:id		public	kept
+PUT	/feedback		public	id
+PUT	/feedback/:id		public	kept
+GET	/fetch-links		any	kept
+GET	/flow-config		any	id
+GET	/flow-config/:id		any	kept
+GET	/internal-chatmessage		any	id
+GET	/internal-chatmessage/:id		any	kept
+POST	/internal-prediction		any	id
+POST	/internal-prediction/:id		any	kept
+GET	/get-upload-file		public	kept
+POST	/leads		public	kept
+GET	/leads		public	id
+GET	/leads/:id		public	kept
+POST	/load-prompt		any	removed
+GET	/marketplaces/templates	templates:marketplace	any	kept
+POST	/marketplaces/custom	templates:flowexport,templates:toolexport	any	kept
+GET	/marketplaces/custom	templates:custom	any	kept
+DELETE	/marketplaces	templates:custom-delete	any	id
+DELETE	/marketplaces/custom/:id	templates:custom-delete	any	kept
+POST	/node-config		any	kept
+POST	/node-custom-function	chatflows:create,chatflows:update,agentflows:create,agentflows:update	any	kept
+GET	/node-icon		public	id
+GET	/node-icon/:name		public	kept
+POST	/node-load-method	chatflows:view,chatflows:create	any	id
+POST	/node-load-method/:name	chatflows:view,chatflows:create	any	kept
+GET	/nodes		any	kept
+GET	/nodes/:name		any	kept
+GET	/nodes/category/:name		any	kept
+POST	/oauth2-credential/authorize/:credentialId		any	kept
+GET	/oauth2-credential/callback		public	kept
+POST	/oauth2-credential/refresh/:credentialId		public	kept
+GET	/openai-assistants	assistants:view	any	removed
+GET	/openai-assistants/:id	assistants:view	any	removed
+POST	/openai-assistants-file/download		public	kept
+POST	/openai-assistants-file/upload		any	removed
+POST	/openai-assistants-vector-store	assistants:create	any	removed
+GET	/openai-assistants-vector-store/:id	assistants:view	any	removed
+GET	/openai-assistants-vector-store	assistants:view	any	removed
+PUT	/openai-assistants-vector-store	assistants:create,assistants:update	any	removed
+PUT	/openai-assistants-vector-store/:id	assistants:create,assistants:update	any	removed
+DELETE	/openai-assistants-vector-store	assistants:delete	any	removed
+DELETE	/openai-assistants-vector-store/:id	assistants:delete	any	removed
+POST	/openai-assistants-vector-store/:id	assistants:create,assistants:update	any	removed
+PATCH	/openai-assistants-vector-store	assistants:update	any	removed
+PATCH	/openai-assistants-vector-store/:id	assistants:update	any	removed
+GET	/openai-realtime	chatflows:view,chatflows:create,chatflows:update,chatflows:delete	any	removed
+GET	/openai-realtime/:id	chatflows:view,chatflows:create,chatflows:update,chatflows:delete	any	removed
+POST	/openai-realtime	chatflows:view,chatflows:create,chatflows:update,chatflows:delete	any	removed
+POST	/openai-realtime/:id	chatflows:view,chatflows:create,chatflows:update,chatflows:delete	any	removed
+POST	/prediction		public	id
+POST	/prediction/:id		public	kept
+POST	/prompts-list		any	removed
+GET	/public-chatbotConfig		public	id
+GET	/public-chatbotConfig/:id		public	kept
+GET	/public-chatflows		public	id
+GET	/public-chatflows/:id		public	kept
+GET	/public-executions		public	id
+GET	/public-executions/:id		public	kept
+GET	/stats		any	id
+GET	/stats/:id		any	kept
+POST	/tools	tools:create	any	kept
+GET	/tools	tools:view	any	kept
+GET	/tools/:id	tools:view	any	kept
+PUT	/tools	tools:update,tools:create	any	id
+PUT	/tools/:id	tools:update,tools:create	any	kept
+DELETE	/tools	tools:delete	any	id
+DELETE	/tools/:id	tools:delete	any	kept
+POST	/variables	variables:create	any	kept
+GET	/variables	variables:view	any	kept
+PUT	/variables	variables:create,variables:update	any	id
+PUT	/variables/:id	variables:create,variables:update	any	kept
+DELETE	/variables	variables:delete	any	id
+DELETE	/variables/:id	variables:delete	any	kept
+POST	/vector/upsert		any	removed
+POST	/vector/upsert/:id		any	removed
+POST	/vector/internal-upsert		any	removed
+POST	/vector/internal-upsert/:id		any	removed
+GET	/verify/apikey		public	id
+GET	/verify/apikey/:apikey		public	kept
+ALL	/webhook/:id		public	kept
+POST	/webhook-listener/:id/register		public	kept
+GET	/webhook-listener/:id/stream/:listenerId		public	kept
+DELETE	/webhook-listener/:id/listener/:listenerId		public	kept
+GET	/version		public	kept
+GET	/upsert-history		any	id
+GET	/upsert-history/:id		any	kept
+PATCH	/upsert-history		any	kept
+GET	/settings		public	kept
+GET	/pricing		public	removed
+GET	/nvidia-nim/preload		session	closed
+GET	/nvidia-nim/get-token		session	closed
+GET	/nvidia-nim/download-installer		session	closed
+GET	/nvidia-nim/list-running-containers		session	closed
+POST	/nvidia-nim/pull-image		session	closed
+POST	/nvidia-nim/start-container		session	closed
+POST	/nvidia-nim/stop-container		session	closed
+POST	/nvidia-nim/get-image		session	closed
+POST	/nvidia-nim/get-container		session	closed
+GET	/executions	executions:view	any	kept
+GET	/executions/:id	executions:view	any	kept
+PUT	/executions	executions:update	any	id
+PUT	/executions/:id	executions:update	any	kept
+DELETE	/executions/:id	executions:delete	any	kept
+DELETE	/executions	executions:delete	any	kept
+GET	/validation/:id		any	kept
+POST	/agentflowv2-generator/generate		any	kept
+POST	/text-to-speech/generate		public	kept
+POST	/text-to-speech/abort		public	kept
+GET	/text-to-speech/voices		any	kept
+POST	/custom-mcp-servers	tools:create	any	kept
+GET	/custom-mcp-servers	tools:view	any	kept
+GET	/custom-mcp-servers/:id	tools:view	any	kept
+GET	/custom-mcp-servers/:id/tools	tools:view	any	kept
+PUT	/custom-mcp-servers/:id	tools:update,tools:create	any	kept
+POST	/custom-mcp-servers/:id/authorize	tools:update,tools:create	any	kept
+DELETE	/custom-mcp-servers/:id	tools:delete	any	kept
+GET	/mcp-server/:id	chatflows:config,agentflows:config	public	kept
+POST	/mcp-server/:id	chatflows:config,agentflows:config	public	kept
+PUT	/mcp-server/:id	chatflows:config,agentflows:config	public	kept
+DELETE	/mcp-server/:id	chatflows:config,agentflows:config	public	kept
+POST	/mcp-server/:id/refresh	chatflows:config,agentflows:config	public	kept
+POST	/mcp/:chatflowId		public	kept
+DELETE	/mcp/:chatflowId		public	kept
+GET	/auth/sso-success		any	kept
+GET	/auth/:type		any	kept
+GET	/auth/permissions/:type		any	kept
+POST	/audit	loginActivity:view	any	kept
+POST	/audit/login-activity	loginActivity:view	any	kept
+GET	/user		any	kept
+GET	/user/test		public	kept
+POST	/user		any	kept
+PUT	/user		any	kept
+GET	/organization		any	kept
+POST	/organization		any	closed
+PUT	/organization		any	kept
+GET	/organization/additional-seats-quantity		any	closed
+GET	/organization/customer-default-source		any	closed
+GET	/organization/additional-seats-proration		any	closed
+POST	/organization/update-additional-seats		any	closed
+GET	/organization/plan-proration		any	closed
+POST	/organization/update-subscription-plan		any	closed
+GET	/organization/get-current-usage		any	kept
+GET	/role		any	kept
+POST	/role	roles:manage	any	kept
+PUT	/role	roles:manage	any	kept
+DELETE	/role	roles:manage	any	kept
+GET	/organizationuser		session	kept
+POST	/organizationuser	users:manage	session	kept
+PUT	/organizationuser	users:manage	session	kept
+DELETE	/organizationuser	users:manage	session	kept
+GET	/workspace	workspace:view	session	kept
+POST	/workspace	workspace:create	session	kept
+POST	/workspace/switch		session	kept
+PUT	/workspace	workspace:update	session	kept
+DELETE	/workspace	workspace:delete	session	id
+DELETE	/workspace/:id	workspace:delete	session	kept
+GET	/workspace/shared	workspace:create	session	id
+GET	/workspace/shared/:id	workspace:create	session	kept
+POST	/workspace/shared	workspace:create	session	id
+POST	/workspace/shared/:id	workspace:create	session	kept
+GET	/workspaceuser		session	kept
+POST	/workspaceuser	workspace:add-user	session	kept
+PUT	/workspaceuser	workspace:add-user	session	kept
+DELETE	/workspaceuser	workspace:unlink-user	session	kept
+POST	/account/register		public	kept
+POST	/account/invite	workspace:add-user,users:manage	any	kept
+POST	/account/logout		public	kept
+POST	/account/verify		public	kept
+POST	/account/confirm-email-change		public	kept
+POST	/account/resend-verification		public	kept
+POST	/account/forgot-password		public	kept
+POST	/account/reset-password		public	kept
+POST	/account/billing		any	closed
+DELETE	/account/delete		session	closed
+GET	/loginmethod	sso:manage	any	kept
+GET	/loginmethod/default		public	kept
+POST	/loginmethod	sso:manage	any	kept
+PUT	/loginmethod	sso:manage	any	kept
+POST	/loginmethod/test	sso:manage	any	kept
+GET	/logs	logs:view	any	kept

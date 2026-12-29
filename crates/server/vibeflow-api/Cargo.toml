@@ -1,0 +1,62 @@
+[package]
+name = "vibeflow-api"
+description = "VibeFlow HTTP API (/api/v1): authentication, flows, executions, predictions, ChatBot, notes, skills"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+vibeflow-core.workspace = true
+vibeflow-flow-model.workspace = true
+vibeflow-node-api = { workspace = true, features = ["runtime"] }
+vibeflow-config.workspace = true
+vibeflow-crypto.workspace = true
+vibeflow-db.workspace = true
+vibeflow-auth.workspace = true
+vibeflow-queue.workspace = true
+vibeflow-llm.workspace = true
+vibeflow-js.workspace = true
+vibeflow-kg.workspace = true
+vibeflow-mcp.workspace = true
+vibeflow-rag.workspace = true
+vibeflow-vectorstores.workspace = true
+vibeflow-engine.workspace = true
+vibeflow-nodes-agentflow.workspace = true
+vibeflow-tools-native.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+async-trait.workspace = true
+axum.workspace = true
+base64.workspace = true
+bytes.workspace = true
+chrono.workspace = true
+chrono-tz.workspace = true
+cron.workspace = true
+csv = "1.4"
+futures.workspace = true
+hex.workspace = true
+hmac.workspace = true
+lettre.workspace = true
+reqwest.workspace = true
+rust-embed.workspace = true
+sha2.workspace = true
+subtle.workspace = true
+sysinfo.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tower.workspace = true
+tower-http.workspace = true
+tracing.workspace = true
+urlencoding.workspace = true
+zip.workspace = true
+
+[dev-dependencies]
+vibeflow-queue = { workspace = true, features = ["testing"] }
+base64.workspace = true
+tempfile.workspace = true
+sqlx = { workspace = true, features = ["postgres", "mysql"] }
+uuid.workspace = true
+
+[lints]
+workspace = true

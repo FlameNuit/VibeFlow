@@ -1,0 +1,14 @@
+[package]
+name = "vibeflow-flow-model"
+description = "VibeFlow flowData model (React-Flow compatible JSON), agentflow V2 graph rules and flow validation (native + wasm)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+regex-lite.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,29 @@
+[package]
+name = "vibeflow-kg"
+description = "Knowledge graph of the document stores: model, entity resolution, engines"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+async-trait.workspace = true
+chrono.workspace = true
+# 0.5.42 is the last version that builds with the Rust version of the workspace.
+grafeo = { version = "=0.5.42", default-features = false, features = ["lpg", "wal"] }
+neo4rs = "0.8.1"
+petgraph = { version = "0.8", default-features = false, features = ["std", "stable_graph"] }
+redb = "2.6"
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+hex.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+unicode-normalization = "0.1"
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true
