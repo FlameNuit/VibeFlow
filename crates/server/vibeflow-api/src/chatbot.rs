@@ -28,8 +28,8 @@ use vibeflow_llm::{ProviderKind, provider_for};
 use vibeflow_node_api::events::StreamEvent;
 use vibeflow_node_api::runtime::{CancellationToken, EventSink};
 
-const USE: &str = "chatbot:use";
-const VIEW: &str = "chatbot:view,chatbot:use";
+pub const USE: &str = "chatbot:use";
+pub const VIEW: &str = "chatbot:view,chatbot:use";
 
 type Row = Map<String, Value>;
 
@@ -62,7 +62,7 @@ pub async fn agentflows(State(s): State<AppState>, user: User) -> ApiResult {
             let config = json_col(r, "chatbotConfig");
             let starters = config.as_ref().map(|c| c["starterPrompts"].clone());
             let follow_ups = config.is_some_and(|c| c["followUpPrompts"]["status"] == true);
-            Some(json!({"id": r["id"], "name": r["name"], "startInputType": kind, "form": form, "uploads": upload_caps(r), "starterPrompts": starters, "followUpPrompts": follow_ups, "isDefault": str_col(r, "name") == DEFAULT_FLOW}))
+            Some(json!({"id": r["id"], "name": r["name"], "startInputType": kind, "form": form, "uploads": upload_caps(r), "starterPrompts": starters, "followUpPrompts": follow_ups, "isDefault": str_col(r, "name") == DEFAULT_FLOW, "folderId": r["folderId"]}))
         })
         .collect();
     Ok(Json(json!(out)))
@@ -199,10 +199,28 @@ fn mine(user: &User) -> Query {
         .eq("workspace_id", user.ws())
 }
 
-async fn session(s: &AppState, user: &User, id: &str) -> Result<Row, ApiError> {
+pub async fn session(s: &AppState, user: &User, id: &str) -> Result<Row, ApiError> {
     s.db.find_one(&schema::CHATBOT_SESSION, &mine(user).eq("id", id))
         .await?
         .ok_or_else(|| ApiError::not_found("Session not found"))
+}
+
+/// Folder in which the agents of a session work, and its name.
+pub async fn session_root(
+    s: &AppState,
+    user: &User,
+    session: &Row,
+) -> Result<(PathBuf, String), ApiError> {
+    if let Some(p) = session["project_space_id"].as_str().filter(|p| !p.is_empty()) {
+        let row = space(s, user, p).await?;
+        let path = PathBuf::from(str_col(&row, "local_path"));
+        return Ok((path, str_col(&row, "name").to_string()));
+    }
+    let root = s.tool_env.default_root.clone();
+    tokio::fs::create_dir_all(&root)
+        .await
+        .map_err(ApiError::internal)?;
+    Ok((root, String::new()))
 }
 
 /// Execution that runs in a session, on this server or on another one.
@@ -227,9 +245,12 @@ fn turn_of(sid: &str) -> String {
 
 async fn session_out(s: &AppState, r: &Row) -> Value {
     let active = active_of(s, str_col(r, "id")).await;
+    let server = s.tool_env.browsers.policy(str_col(r, "id")).recent_server();
     json!({
         "id": r["id"], "title": r["title"], "projectSpaceId": r["project_space_id"], "defaultAgentflowId": r["default_agentflow_id"],
         "createdDate": r["created_date"], "lastActivityDate": r["last_activity_date"], "activeExecutionId": active,
+        "tasks": crate::companions::tasks_of(r),
+        "localServer": server.map(|x| json!({"port": x.port, "url": x.url, "id": x.id})),
     })
 }
 
@@ -240,6 +261,11 @@ pub async fn sessions(State(s): State<AppState>, user: User, Params(q): Qs) -> A
         "project_space_id",
         q.get("projectSpaceId").filter(|v| !v.is_empty()).cloned(),
     );
+    if let Some(ids) = q.get("ids") {
+        // Tabs of the page.
+        let ids = ids.split(',').take(100).map(|i| json!(i)).collect();
+        query = query.cond(Cond::In("id", ids));
+    }
     if let Some(term) = q.get("q").map(|t| t.trim()).filter(|t| !t.is_empty()) {
         // Sessions whose title or messages contain the text.
         let all = s.db.find(&schema::CHATBOT_SESSION, &query).await?;
@@ -370,6 +396,10 @@ pub async fn session_update(
             ("title_is_generated", json!(false)),
         ]));
     }
+    // The list belongs to the agent: the person can only remove it.
+    if b.get("tasks").is_some_and(Value::is_null) {
+        row.insert("tasks".into(), Value::Null);
+    }
     if let Some(p) = b.get("projectSpaceId") {
         if let Some(p) = p.as_str() {
             space(&s, &user, p).await?;
@@ -402,6 +432,7 @@ pub async fn session_delete(
 /// Deletes a session with its messages and its files.
 pub async fn remove_session(s: &AppState, id: &str) -> Result<(), ApiError> {
     predict::abort_run(s, "", id);
+    s.tool_env.browsers.forget(id).await;
     let messages: Vec<Value> =
         s.db.find(&schema::CHATBOT_MESSAGE, &Query::new().eq("session_id", id))
             .await?

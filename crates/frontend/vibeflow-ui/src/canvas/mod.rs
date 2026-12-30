@@ -16,6 +16,7 @@ mod voice;
 
 use crate::auth::denied;
 use crate::chat::FlowChat;
+use crate::folders::{FolderField, HERE};
 use crate::ui::{Dialog, Field, Switch, Text, confirm, icon, loading, node_badge, s, toasts};
 use crate::{api, dom};
 use config::ConfigDialog;
@@ -156,6 +157,7 @@ fn Canvas(nodes: Vec<Value>, saved: Option<Value>) -> impl IntoView {
     let saving = RwSignal::new(false);
     dom::timeout(150, move || surface.fit());
 
+    let folder = RwSignal::new(dom::store_get(HERE).unwrap_or_default());
     let save_as = {
         let nav = nav.clone();
         Callback::new(move |()| {
@@ -166,8 +168,11 @@ fn Canvas(nodes: Vec<Value>, saved: Option<Value>) -> impl IntoView {
             saving.set(true);
             let id = flow_id.get_untracked();
             let sent = ed.flow.get_untracked();
-            let body =
+            let mut body =
                 json!({"name": title, "flowData": ed.document().to_json(), "type": "AGENTFLOW"});
+            if id.is_empty() {
+                body["folderId"] = json!(folder.get_untracked());
+            }
             let nav = nav.clone();
             api::spawn(async move {
                 let r = if id.is_empty() {
@@ -469,6 +474,7 @@ fn Canvas(nodes: Vec<Value>, saved: Option<Value>) -> impl IntoView {
             Panel::Save => view! {
                 <Dialog title="Save New Agentflow" size="sm" on_close=move |()| panel.set(Panel::None) footer=move || view! { <button class="btn primary" disabled=move || name.with(|n| n.trim().is_empty()) || saving.get() on:click=move |_| save_as.run(())>"Save"</button> }>
                     <form on:submit=move |e| { e.prevent_default(); save_as.run(()); }><Field label="Name" required=true><Text value=name placeholder="My new agentflow"/></Field></form>
+                    <FolderField value=folder/>
                 </Dialog>
             }.into_any(),
             Panel::Config => view! { <ConfigDialog row=row on_close=move |()| panel.set(Panel::None)/> }.into_any(),

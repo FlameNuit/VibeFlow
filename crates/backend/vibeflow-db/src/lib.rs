@@ -226,19 +226,25 @@ impl Db {
             .synchronous(SqliteSynchronous::Normal)
             .busy_timeout(Duration::from_secs(10))
             .foreign_keys(false);
-        let pool = SqlitePoolOptions::new()
-            .max_connections(8)
-            .connect_with(opts)
-            .await?;
+        let connect = || {
+            SqlitePoolOptions::new()
+                .max_connections(8)
+                .connect_with(opts.clone())
+        };
+        let pool = connect().await?;
         let adopted = Self::is_original(&pool).await?;
         if adopted {
             Self::adopt(&pool, file).await?;
         }
-        let db = Self {
+        let mut db = Self {
             pool: Pool::Sqlite(pool),
             adopted,
         };
         db.migrate().await?;
+        // A connection opened before a migration remembers the former columns, and its first
+        // "SELECT *" would then fail: all of them are replaced.
+        db.pool.close().await;
+        db.pool = Pool::Sqlite(connect().await?);
         Ok(db)
     }
 

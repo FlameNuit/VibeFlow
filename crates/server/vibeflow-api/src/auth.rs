@@ -124,14 +124,16 @@ fn is_internal(h: &HeaderMap) -> bool {
     h.get("x-request-from").is_some_and(|v| v == "internal")
 }
 
-/// File of a ChatBot message. Pictures and links cannot send the header of the interface: the session
+/// File of a ChatBot message or of its workspace. Pictures and links cannot send the header of the interface: the session
 /// is enough to read, and the route only gives a file to its owner.
 fn is_attachment(method: &Method, path: &str) -> bool {
     method == Method::GET
         && path
             .strip_prefix("/api/v1/chatbot/sessions/")
             .and_then(|p| p.split_once('/'))
-            .is_some_and(|(_, rest)| rest.starts_with("attachments/"))
+            .is_some_and(|(_, rest)| {
+                rest.starts_with("attachments/") || matches!(rest, "files/page" | "files/raw")
+            })
 }
 
 pub fn cookie(h: &HeaderMap, name: &str) -> Option<String> {

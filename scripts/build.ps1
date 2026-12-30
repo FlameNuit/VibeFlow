@@ -35,7 +35,9 @@ foreach ($tool in 'cargo', 'trunk') {
 $global:LASTEXITCODE = 0
 $release = $Configuration -eq 'Release'
 $flags = @(if ($release) { '--release' })
-$target = Join-Path $root ("target\" + $Configuration.ToLower())
+# CARGO_TARGET_DIR puts the build elsewhere, for example on a faster disk.
+$base = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { Join-Path $root 'target' }
+$target = Join-Path $base $Configuration.ToLower()
 
 if ($Test) { Invoke-Step 'Tests' { cargo test --workspace --exclude vibeflow-desktop } }
 if (-not $SkipUi) {
@@ -72,7 +74,7 @@ if (Test-Path $makensis) {
 New-Item -ItemType Directory -Force "$stage\data" | Out-Null
 Set-Content "$stage\data\README.txt" 'The data of the portable version is written here.'
 Compress-Archive -Path $stage -DestinationPath "$out\$name-portable.zip" -Force
-$sums = Get-ChildItem $out -File -Include *.exe, *.zip -Recurse -Depth 0 | ForEach-Object {
+$sums = Get-ChildItem "$out\$name-setup.exe", "$out\$name-portable.zip" -File -ErrorAction SilentlyContinue | ForEach-Object {
     '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name
 }
 # Unix line endings: "sha256sum -c" refuses the others.

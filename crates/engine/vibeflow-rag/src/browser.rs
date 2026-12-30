@@ -5,7 +5,6 @@ use crate::{MAX_BYTES, RagError, fail};
 use futures::{SinkExt, StreamExt};
 use serde_json::{Value, json};
 use std::collections::HashSet;
-use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::Duration;
 use tempfile::TempDir;
@@ -15,6 +14,7 @@ use tokio::runtime::Handle;
 use tokio::sync::{Semaphore, SemaphorePermit};
 use tokio::time::{Instant, sleep, timeout};
 use tokio_tungstenite::tungstenite::Message;
+use vibeflow_browser::installed;
 use tokio_tungstenite::{MaybeTlsStream, WebSocketStream, connect_async};
 
 /// Longest wait for a page, and for one of its elements.
@@ -22,46 +22,6 @@ const PATIENCE: Duration = Duration::from_secs(30);
 /// Browsers open at the same time: each one uses much memory.
 pub(crate) static ROOM: Semaphore = Semaphore::const_new(AT_ONCE);
 pub(crate) const AT_ONCE: usize = 2;
-
-const NAMES: &[&str] = &[
-    "google-chrome",
-    "google-chrome-stable",
-    "chromium",
-    "chromium-browser",
-    "microsoft-edge",
-    "microsoft-edge-stable",
-];
-
-/// Browser chosen by the administrator, otherwise the first one that is installed.
-fn installed() -> Option<PathBuf> {
-    let var = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty());
-    for k in [
-        "BROWSER_EXECUTABLE_PATH",
-        "PLAYWRIGHT_EXECUTABLE_PATH",
-        "PUPPETEER_EXECUTABLE_FILE_PATH",
-    ] {
-        if let Some(p) = var(k) {
-            return Some(p.into());
-        }
-    }
-    let mut places: Vec<PathBuf> = vec![];
-    for folder in ["ProgramFiles", "ProgramFiles(x86)", "LocalAppData"] {
-        if let Some(f) = var(folder) {
-            places.push(Path::new(&f).join("Google/Chrome/Application/chrome.exe"));
-            places.push(Path::new(&f).join("Microsoft/Edge/Application/msedge.exe"));
-        }
-    }
-    for app in ["Google Chrome", "Chromium", "Microsoft Edge"] {
-        places.push(format!("/Applications/{app}.app/Contents/MacOS/{app}").into());
-    }
-    if cfg!(unix) {
-        let path = var("PATH").unwrap_or_default();
-        for folder in std::env::split_paths(&path) {
-            places.extend(NAMES.iter().map(|n| folder.join(n)));
-        }
-    }
-    places.into_iter().find(|p| p.is_file())
-}
 
 fn failed(what: &str) -> RagError {
     RagError(format!("The browser {what}"))

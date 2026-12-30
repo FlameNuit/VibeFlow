@@ -1,4 +1,4 @@
-//! Tools: JavaScript tools of the workspace, native tools, skills.
+//! Tools: Rust tools of the workspace, native tools, skills.
 
 use crate::api::{self, Body};
 use crate::auth::denied;
@@ -20,19 +20,28 @@ const TABS: [(&str, &str); 4] = [
     ("skills", "Skills"),
 ];
 
-const EXAMPLE: &str = r#"/*
-* Every property of the input schema is available with the prefix $, e.g. $city.
-* $flow.sessionId, $flow.chatId, $flow.chatflowId, $flow.input, $flow.state
-* $vars.NAME reads a variable. The function must return a string.
-*/
-const url = 'https://api.open-meteo.com/v1/forecast?latitude=52.52&longitude=13.41&current_weather=true';
-try {
-    const response = await fetch(url, { headers: { 'Content-Type': 'application/json' } });
-    return await response.text();
-} catch (error) {
-    console.error(error);
-    return '';
-}"#;
+const EXAMPLE: &str = r#"use vibeflow::*;
+
+/// Every property of the input schema is read from `input`.
+pub fn run(input: &Input) -> Result<String> {
+    let city = input.text("city");
+    let found = get("https://geocoding-api.open-meteo.com/v1/search")
+        .query("name", &city)
+        .query("count", "1")
+        .send()?
+        .ok()?
+        .json()?;
+    let place = &found["results"][0];
+    let weather = get("https://api.open-meteo.com/v1/forecast")
+        .query("latitude", place["latitude"].text())
+        .query("longitude", place["longitude"].text())
+        .query("current", "temperature_2m,wind_speed_10m")
+        .send()?
+        .ok()?
+        .json()?;
+    Ok(format!("{}: {} °C", place["name"].text(), weather["current"]["temperature_2m"].text()))
+}
+"#;
 
 #[component]
 pub fn Tools() -> impl IntoView {
@@ -97,7 +106,7 @@ fn Custom(search: RwSignal<String>) -> impl IntoView {
                 return view! { <Empty icon_name="tool" text="No Tools Created Yet"/> }.into_any();
             }
             view! { <div class="cards">{rows.into_iter().map(|r| { let a = r.clone(); view! {
-                <button class="card" on:click=move |_| dialog.set(Some(a.clone()))><div class="row">{icon("tool")}<h3 class="ellipsis">{s(&r, "name")}</h3></div><p class="desc muted">{s(&r, "description")}</p></button>
+                <button class="card" on:click=move |_| dialog.set(Some(a.clone()))><div class="row">{icon("tool")}<h3 class="ellipsis">{s(&r, "name")}</h3></div><p class="desc muted">{s(&r, "description")}</p>{if r["language"] == "javascript" { view! { <span class="chip warn" style="justify-self:start;align-self:flex-start">"To convert to Rust"</span> } } else { view! { <span class="chip" style="justify-self:start;align-self:flex-start">"Rust"</span> } }}</button>
             } }).collect_view()}</div> }.into_any()
         })}
         {move || dialog.get().map(|v| view! { <ToolDialog tool=v on_close=move |changed: bool| { dialog.set(None); if changed { l.reload(); } }/> })}
@@ -182,14 +191,20 @@ pub fn ToolDialog(
             .collect();
         json!({"name": name.get_untracked().trim(), "description": description.get_untracked(), "color": color.get_value(), "iconSrc": icon_src.get_untracked(), "schema": json!(rows).to_string(), "func": func.get_untracked()})
     };
+    let saving = RwSignal::new(false);
+    let failure = RwSignal::new(String::new());
     let save = move |_| {
         let (id, b) = (id.get_value(), body());
+        // The function is compiled: it takes some seconds.
+        failure.set(String::new());
+        saving.set(true);
         api::spawn(async move {
             let r = if id.is_empty() {
                 api::post("/tools", b).await
             } else {
                 api::put(&format!("/tools/{id}"), b).await
             };
+            saving.try_set(false);
             match r {
                 Ok(_) => {
                     t.ok(if id.is_empty() {
@@ -201,6 +216,15 @@ pub fn ToolDialog(
                         nav.with_value(|n| n("/tools", Default::default()));
                     }
                     on_close.run(true);
+                }
+                Err(e) if !failure.is_disposed() => {
+                    failure.set(e.message);
+                    // The message is under the code, often out of the window.
+                    dom::timeout(60, || {
+                        if let Some(m) = document().get_element_by_id("tool-error") {
+                            m.scroll_into_view();
+                        }
+                    });
                 }
                 Err(e) => t.error(format!("Failed to save Tool: {e}")),
             }
@@ -230,6 +254,7 @@ pub fn ToolDialog(
             .to_vec()
     });
     let existing = !id.with_value(String::is_empty);
+    let tool_is_old = tool["language"] == "javascript";
     let add = move |_| {
         schema.update(|l| {
             l.extend(rows(
@@ -258,14 +283,16 @@ pub fn ToolDialog(
                 <button hidden=denied("templates:flowexport,templates:toolexport") class="btn outline" on:click=move |_| as_template.set(true)>"Save As Template"</button>
                 <button class="btn outline" on:click=move |_| dom::download_json(&format!("{}-CustomTool.json", name.get_untracked()), &body())>"Export"</button>
             })}
-            <button hidden=denied("tools:create,tools:update") class="btn primary" disabled=move || name.with(|n| n.trim().is_empty()) || description.with(|d| d.trim().is_empty()) on:click=save>{if template { "Use Template" } else if existing { "Save" } else { "Add" }}</button>
+            <button hidden=denied("tools:create,tools:update") class="btn primary" disabled=move || name.with(|n| n.trim().is_empty()) || saving.get() || description.with(|d| d.trim().is_empty()) on:click=save>{move || saving.get().then(|| view! { <span class="spin sm"></span> })}{if template { "Use Template" } else if existing { "Save" } else { "Add" }}</button>
         }>
             <Field label="Tool Name" required=true help="Name seen by the model. Use snake_case, e.g. get_weather."><Text value=name placeholder="My New Tool"/></Field>
             <Field label="Tool description" required=true help="Tells the model when to use the tool."><textarea class="input" prop:value=move || description.get() on:input=move |e| description.set(event_target_value(&e))></textarea></Field>
             <div class="row between"><span class="lbl">"Input Schema"</span><span class="row"><button class="btn outline sm" type="button" on:click=move |_| paste.set(Some(String::new()))>"Paste JSON"</button><button class="btn outline sm" type="button" on:click=add>{icon("plus")}"Add Item"</button></span></div>
             <div class="tw"><table><thead><tr><th>"Property"</th><th>"Type"</th><th>"Description"</th><th>"Required"</th><th></th></tr></thead><tbody><For each=move || schema.get() key=|p| p.key children=row/></tbody></table></div>
-            <div class="row between"><span class="lbl">"Javascript Function"</span><span class="row"><button class="btn text sm" type="button" on:click=move |_| help.set(true)>"How to use Function"</button><button class="btn text sm" type="button" on:click=move |_| func.set(EXAMPLE.into())>"See Example"</button></span></div>
-            <textarea class="input mono" style="min-height:280px;white-space:pre;overflow:auto" spellcheck="false" aria-label="Javascript Function" prop:value=move || func.get() on:input=move |e| func.set(event_target_value(&e)) on:keydown=move |e| tab_key(&e, func)></textarea>
+            <div class="row between"><span class="lbl">"Rust Function"</span><span class="row"><button class="btn text sm" type="button" on:click=move |_| help.set(true)>"How to use Function"</button><button class="btn text sm" type="button" on:click=move |_| func.set(EXAMPLE.into())>"See Example"</button></span></div>
+            {(tool_is_old).then(|| view! { <div class="alert">"This tool is written in JavaScript. The workflows only run tools in Rust: rewrite its function, then save. « See Example » shows the form of a tool."</div> })}
+            <textarea class="input mono" style="min-height:280px;white-space:pre;overflow:auto" spellcheck="false" aria-label="Rust Function" prop:value=move || func.get() on:input=move |e| func.set(event_target_value(&e)) on:keydown=move |e| tab_key(&e, func)></textarea>
+            {move || Some(failure.get()).filter(|f| !f.is_empty()).map(|f| view! { <pre class="json err" id="tool-error" role="alert">{f}</pre> })}
         </Dialog>
         {move || paste.with(Option::is_some).then(|| view! {
             <Dialog title="Paste JSON Schema" on_close=move |()| paste.set(None) footer=move || view! { <button class="btn primary" on:click=move |_| {
@@ -279,8 +306,12 @@ pub fn ToolDialog(
         })}
         {move || help.get().then(|| view! {
             <Dialog title="How To Use Function" on_close=move |()| help.set(false)>
-                <ul><li>"Every property of the schema is available with the prefix $: "<code>"$city"</code></li><li>"Flow: "<code>"$flow.sessionId, $flow.chatId, $flow.chatflowId, $flow.input, $flow.state"</code></li><li>"Variables: "<code>"$vars.NAME"</code></li>
-                <li>"fetch, axios, require('node-fetch') and require('axios') call the network. Other npm modules are not available."</li><li>"The function must return a string."</li></ul>
+                <ul><li>"The code is a Rust file with the function "<code>"pub fn run(input: &Input) -> Result<String>"</code>". It may also return a "<code>"String"</code>" or a "<code>"Json"</code>"."</li>
+                <li>"Properties of the schema: "<code>"input.text(\"city\")"</code>", "<code>"input.number(\"count\")"</code>", "<code>"input.flag(\"all\")"</code>", "<code>"input.has(\"unit\")"</code></li>
+                <li>"Variables: "<code>"input.var(\"NAME\")?"</code></li><li>"Flow: "<code>"input.flow()[\"sessionId\"].text()"</code>", chatId, chatflowId, input, state"</li>
+                <li>"Network: "<code>"get(url)"</code>", "<code>"post(url)"</code>", then "<code>"header, bearer, query, json, body, send()?"</code>". The answer has "<code>"ok()?, json()?, text(), status"</code></li>
+                <li>"The standard library of Rust is available. The tool runs in a WebAssembly sandbox, without access to the files nor to the processes of the server."</li>
+                <li>"The tool is compiled when it is saved. The computer that runs VibeFlow needs Rust (rustup.rs) with "<code>"rustup target add wasm32-unknown-unknown"</code>"; running a tool does not need it."</li></ul>
             </Dialog>
         })}
         {move || as_template.get().then(|| view! { <TemplateDialog body=json!({"tool": body()}) name=name.get_untracked() on_close=move |()| as_template.set(false)/> })}

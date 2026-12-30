@@ -49,6 +49,8 @@ Au premier accès, l'interface demande de créer le compte propriétaire : faite
 | `SENDER_EMAIL` | `noreply@localhost` | Expéditeur des e-mails |
 | `BROWSER_EXECUTABLE_PATH` | Chrome, Chromium ou Edge trouvé sur la machine | Navigateur des chargeurs Playwright et Puppeteer Web Scraper. `PLAYWRIGHT_EXECUTABLE_PATH` et `PUPPETEER_EXECUTABLE_FILE_PATH` sont aussi lus |
 | `BROWSER_NO_SANDBOX` | `false` | `true` : ouvre ce navigateur sans son bac à sable. Seulement dans un conteneur, où il refuse sinon de démarrer |
+| `VIBEFLOW_BROWSER_ALLOW_PRIVATE` | `true` en mode local, `false` en mode serveur | Navigateur intégré du ChatBot : `true` lui permet d'ouvrir les adresses privées. Avec `false`, seuls les serveurs lancés par la conversation restent accessibles |
+| `VIBEFLOW_AGENT_MAX_TURNS` | `100` | Nombre maximal d'appels d'outils successifs d'un agent pour une demande |
 | `AWS_ENDPOINT_URL` | adresses d'AWS | Autre adresse pour les outils DynamoDB et SNS (LocalStack, point d'accès privé) |
 | `GMAIL_API_URL`, `GOOGLE_API_URL` (Agenda, Drive, Docs et Sheets), `SLACK_API_URL`, `MICROSOFT_GRAPH_API_URL`, `STRIPE_API_URL`, `BRAVE_API_URL`, `COMPOSIO_API_URL`, `E2B_API_URL`, `E2B_SANDBOX_URL` (une seule adresse pour tous les bacs à sable), `GITHUB_MCP_URL`, `BROWSERLESS_MCP_URL`, `PIPEDREAM_MCP_URL`, `PIPEDREAM_API_URL` | adresses publiques | Autre adresse de ces services (point d'accès privé) |
 | `OAUTH2_ALLOWED_TOKEN_DOMAINS` | liste intégrée | Domaines OAuth2 autorisés, séparés par des virgules |
@@ -67,6 +69,9 @@ Au premier accès, l'interface demande de créer le compte propriétaire : faite
 Les services de traces propres à un agentflow (LangSmith, LangFuse, Lunary, LangWatch, Arize, Phoenix, Opik)
 se choisissent dans le canevas, menu **Settings → Configuration → Analytics**, avec un credential par service. Les formats envoyés
 ont été vérifiés contre des serveurs locaux, **pas contre les services réels**.
+
+Enregistrer un outil personnalisé le compile en Rust sur le serveur : `rustc` et la cible `wasm32-unknown-unknown` doivent y être installés
+(`rustup target add wasm32-unknown-unknown`). Un outil déjà enregistré s'exécute sans eux.
 
 Les variables sont aussi lues dans un fichier `.env` (dossier courant ou `~/.vibeflow/.env`). Les arguments de la ligne de
 commande sont prioritaires.

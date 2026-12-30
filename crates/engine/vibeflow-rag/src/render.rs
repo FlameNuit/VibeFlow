@@ -33,8 +33,22 @@ impl Pages {
         })
     }
 
+    /// Number of pages.
+    pub fn count(&self) -> usize {
+        self.pdf.pages().len()
+    }
+
     /// JPEG picture of a page, counted from 0; `None` for a blank page.
     pub fn draw(&self, index: usize) -> Option<Vec<u8>> {
+        self.picture(index, false)
+    }
+
+    /// JPEG picture of a page, also when it is blank.
+    pub fn show(&self, index: usize) -> Option<Vec<u8>> {
+        self.picture(index, true)
+    }
+
+    fn picture(&self, index: usize, even_blank: bool) -> Option<Vec<u8>> {
         let page = self.pdf.pages().get(index)?;
         let (w, h) = page.render_dimensions();
         let scale = (DPI / 72.0).min(MAX_SIDE / w.max(h));
@@ -62,7 +76,7 @@ impl Pages {
             grey &= r == g && g == b;
             rgb.extend_from_slice(&p[..3]);
         }
-        if blank {
+        if blank && !even_blank {
             return None;
         }
         let img = if grey {

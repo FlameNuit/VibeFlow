@@ -6,7 +6,7 @@ members = ["crates/*/*"]
 default-members = ["crates/core/*", "crates/backend/*", "crates/engine/*", "crates/server/*"]
 
 [workspace.package]
-version = "0.1.0"
+version = "2.0.0"
 edition = "2024"
 rust-version = "1.88"
 license = "Apache-2.0"
@@ -27,6 +27,8 @@ vibeflow-queue = { path = "crates/backend/vibeflow-queue" }
 vibeflow-llm = { path = "crates/engine/vibeflow-llm" }
 vibeflow-tools-native = { path = "crates/engine/vibeflow-tools-native" }
 vibeflow-js = { path = "crates/engine/vibeflow-js" }
+vibeflow-browser = { path = "crates/engine/vibeflow-browser" }
+vibeflow-tool-runtime = { path = "crates/engine/vibeflow-tool-runtime" }
 vibeflow-rag = { path = "crates/engine/vibeflow-rag" }
 vibeflow-kg = { path = "crates/engine/vibeflow-kg" }
 vibeflow-vectorstores = { path = "crates/engine/vibeflow-vectorstores" }

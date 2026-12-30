@@ -5,14 +5,17 @@ pub mod auth;
 mod browser;
 mod chatbot;
 mod cluster;
+mod companions;
 mod compat;
 mod crud;
+mod custom_tools;
 mod datasets;
 mod docstore;
 pub mod error;
 mod evaluations;
 mod evaluators;
 mod flows;
+mod folders;
 mod followups;
 mod generator;
 mod limits;
@@ -26,6 +29,7 @@ mod oauth2;
 pub mod observe;
 mod predict;
 mod services;
+mod side_panel;
 mod skills;
 mod sso;
 pub mod state;
@@ -344,6 +348,14 @@ fn api() -> Router<AppState> {
                 .post(flows::create)
                 .put(no_id(FLOW_EDIT))
                 .delete(no_id("chatflows:delete,agentflows:delete")),
+        )
+        .route(
+            "/workflow-folders",
+            get(folders::list).post(folders::create),
+        )
+        .route(
+            "/workflow-folders/{id}",
+            put(folders::update).delete(folders::delete),
         )
         .route("/chatflows/apikey", get(missing))
         .route(
@@ -720,6 +732,24 @@ fn api() -> Router<AppState> {
         .route(
             "/chatbot/sessions/{id}/attachments/{attachment}",
             get(chatbot::attachment),
+        )
+        .route("/chatbot/sessions/{id}/files", get(side_panel::files))
+        .route(
+            "/chatbot/sessions/{id}/files/preview",
+            get(side_panel::file_preview),
+        )
+        .route(
+            "/chatbot/sessions/{id}/files/page",
+            get(side_panel::file_page),
+        )
+        .route("/chatbot/sessions/{id}/files/raw", get(side_panel::file_raw))
+        .route(
+            "/chatbot/sessions/{id}/browser",
+            get(side_panel::browser_get).post(side_panel::browser_act),
+        )
+        .route(
+            "/chatbot/sessions/{id}/browser/stream",
+            get(side_panel::browser_stream),
         )
         .route("/chatbot/messages/{id}/retry", post(chatbot::retry))
         .route("/chatbot/executions/{id}/stream", get(chatbot::stream))

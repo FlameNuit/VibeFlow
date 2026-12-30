@@ -8,6 +8,7 @@
 mod account;
 mod aws;
 mod brave;
+mod browsing;
 mod code_interpreter;
 mod composio;
 mod files;
@@ -17,13 +18,16 @@ mod google_docs;
 mod google_drive;
 mod google_sheets;
 mod jira;
+mod local_server;
 mod misc;
 mod openapi;
 mod outlook;
 mod process;
+mod serena;
 mod servers;
 mod slack;
 mod stripe;
+mod symbols;
 mod teams;
 mod web;
 
@@ -36,6 +40,7 @@ use vibeflow_node_api::runtime::{Tool, ToolCallContext};
 pub use account::GRAPH_API;
 pub use aws::{DYNAMODB, SNS, aws_choices};
 pub use brave::BRAVE_API;
+pub use browsing::{DEVTOOLS, PLAYWRIGHT, browser_companions};
 pub use code_interpreter::{CODE_INTERPRETER, E2B_API};
 pub use composio::{COMPOSIO, COMPOSIO_API, composio_choices, composio_tools};
 pub use files::{DeleteTool, EditTool, GrepTool, LsTool, ReadTool, WriteTool};
@@ -51,6 +56,7 @@ pub use openapi::{
 };
 pub use outlook::OUTLOOK;
 pub use process::{BashTool, GitTool};
+pub use serena::SERENA;
 pub use servers::{
     BROWSERLESS_MCP, GITHUB_MCP, PIPEDREAM_API, PIPEDREAM_MCP, TERADATA, THINKING, hosted_server,
     server_catalog, server_tools,
@@ -86,6 +92,8 @@ pub struct ToolEnv {
     pub browserless_mcp: String,
     pub pipedream_mcp: String,
     pub pipedream_api: String,
+    /// Integrated browser, shared with the side panel of the ChatBot.
+    pub browsers: vibeflow_browser::Hub,
 }
 
 impl ToolEnv {
@@ -114,6 +122,7 @@ impl ToolEnv {
             browserless_mcp: BROWSERLESS_MCP.into(),
             pipedream_mcp: PIPEDREAM_MCP.into(),
             pipedream_api: PIPEDREAM_API.into(),
+            browsers: vibeflow_browser::Hub::default(),
         }
     }
 }

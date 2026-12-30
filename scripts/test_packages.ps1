@@ -51,8 +51,9 @@ function Test-Desktop([string]$Exe, [string]$Data, [string[]]$Arguments, [string
     }
 }
 
-$setup = Get-ChildItem dist\windows\*-setup.exe | Select-Object -First 1
-$zip = Get-ChildItem dist\windows\*-portable.zip | Select-Object -First 1
+# The packages of older versions can stay in the folder: the last ones are checked.
+$setup = Get-ChildItem dist\windows\*-setup.exe | Sort-Object LastWriteTime | Select-Object -Last 1
+$zip = Get-ChildItem dist\windows\*-portable.zip | Sort-Object LastWriteTime | Select-Object -Last 1
 if (-not $setup -or -not $zip) { throw 'Run scripts\build.ps1 first' }
 $work = Join-Path $root 'target\essai-paquets'
 if (Test-Path $work) { Remove-Item -Recurse -Force $work }

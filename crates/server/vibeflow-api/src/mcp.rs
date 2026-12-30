@@ -13,14 +13,13 @@ use axum::extract::{Path, Query as Params, State};
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use serde_json::{Map, Value, json};
-use std::path::{Path as FsPath, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 use subtle::ConstantTimeEq;
 use vibeflow_core::REDACTED_CREDENTIAL_VALUE;
 use vibeflow_db::{Query, json_col, schema, str_col};
 use vibeflow_flow_model::FlowData;
-use vibeflow_mcp::{Client, McpError, McpTool, ServerConfig, find_program};
+use vibeflow_mcp::{Client, McpError, McpTool, ServerConfig};
 use vibeflow_node_api::NodeError;
 use vibeflow_node_api::runtime::{Tool, ToolSelection};
 
@@ -57,133 +56,23 @@ fn start_timeout(cfg: &ServerConfig) -> Duration {
 
 // ------------------------------------------------------------------ servers of the agent node
 
-struct Native {
-    name: &'static str,
-    label: &'static str,
-    program: &'static str,
-    /// Oldest accepted major version of Node.js.
-    node: Option<u32>,
-    install: &'static str,
-}
-
-const NATIVE: [Native; 3] = [
-    Native {
-        name: "serenaMCP",
-        label: "Serena",
-        program: "uvx",
-        node: None,
-        install: "Install uv: https://docs.astral.sh/uv/",
-    },
-    Native {
-        name: "playwrightMCP",
-        label: "Playwright",
-        program: "npx",
-        node: Some(18),
-        install: "Install Node.js 18 or later (https://nodejs.org), then run: npx playwright install",
-    },
-    Native {
-        name: "chromeDevToolsMCP",
-        label: "Chrome DevTools",
-        program: "npx",
-        node: Some(20),
-        install: "Install Node.js 20 or later (https://nodejs.org) and Google Chrome",
-    },
-];
-
-async fn node_major() -> Option<u32> {
-    let mut c = tokio::process::Command::new(find_program("node")?);
-    c.arg("--version").kill_on_drop(true);
-    #[cfg(windows)]
-    c.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
-    let out = tokio::time::timeout(Duration::from_secs(10), c.output())
-        .await
-        .ok()?
-        .ok()?;
-    let text = String::from_utf8_lossy(&out.stdout);
-    text.trim()
-        .trim_start_matches('v')
-        .split('.')
-        .next()?
-        .parse()
-        .ok()
-}
-
-/// `GET /mcp-servers/native`: the native servers whose prerequisites are installed.
+/// `GET /mcp-servers/native`: servers that run inside the program, and what they miss.
 pub async fn native(user: User) -> ApiResult {
     user.need(VIEW)?;
-    let node = node_major().await;
-    let rows: Vec<Value> = NATIVE
-        .iter()
-        .map(|n| {
-            let missing = match n.node {
-                Some(min) if node.is_none_or(|v| v < min) => {
-                    Some(format!("Unavailable: Node.js {min}+ not found"))
-                }
-                _ if find_program(n.program).is_none() => {
-                    Some(format!("Unavailable: {} not found", n.program))
-                }
-                _ => None,
-            };
-            json!({"name": n.name, "label": n.label, "available": missing.is_none(), "reason": missing, "install": n.install})
-        })
-        .collect();
-    Ok(Json(json!(rows)))
+    let browser = vibeflow_browser::installed().is_some();
+    let row = |name: &str, label: &str, needs_browser: bool| {
+        let ok = browser || !needs_browser;
+        let reason = (!ok).then_some("Unavailable: Chrome, Chromium or Edge not found");
+        let install = "Install Google Chrome, Chromium or Microsoft Edge, or give its path in BROWSER_EXECUTABLE_PATH";
+        json!({"name": name, "label": label, "available": ok, "reason": reason, "install": install})
+    };
+    Ok(Json(json!([
+        row("serenaMCP", "Serena", false),
+        row("playwrightMCP", "Playwright", true),
+        row("chromeDevToolsMCP", "Chrome DevTools", true),
+    ])))
 }
 
-fn native_config(name: &str, config: &Map<String, Value>, project: &FsPath) -> Option<Value> {
-    let pin = |env: &str| {
-        std::env::var(env)
-            .ok()
-            .filter(|v| !v.trim().is_empty())
-            .unwrap_or_else(|| "latest".into())
-    };
-    let on = |k: &str| config.get(k).is_some_and(|v| v == true || v == "true");
-    let text = |k: &str| {
-        config
-            .get(k)
-            .and_then(Value::as_str)
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-    };
-    Some(match name {
-        "serenaMCP" => {
-            let mut from = "git+https://github.com/oraios/serena".to_string();
-            if let Ok(r) = std::env::var("SERENA_REF")
-                && !r.trim().is_empty()
-            {
-                from = format!("{from}@{}", r.trim());
-            }
-            let root = text("projectPath").map_or_else(|| project.to_path_buf(), PathBuf::from);
-            json!({"command": "uvx", "args": ["--from", from, "serena", "start-mcp-server", "--project", root]})
-        }
-        "playwrightMCP" => {
-            let mut args = vec![
-                "-y".to_string(),
-                format!("@playwright/mcp@{}", pin("PLAYWRIGHT_MCP_VERSION")),
-            ];
-            if on("headless") {
-                args.push("--headless".into());
-            }
-            if let Some(b) = text("browser") {
-                args.extend(["--browser".into(), b.into()]);
-            }
-            json!({"command": "npx", "args": args})
-        }
-        "chromeDevToolsMCP" => {
-            let mut args = vec![
-                "-y".to_string(),
-                format!("chrome-devtools-mcp@{}", pin("CHROME_DEVTOOLS_MCP_VERSION")),
-            ];
-            for k in ["headless", "isolated"] {
-                if on(k) {
-                    args.push(format!("--{k}"));
-                }
-            }
-            json!({"command": "npx", "args": args})
-        }
-        _ => return None,
-    })
-}
 
 /// Name prefix of the actions, and how to reach the server.
 async fn resolve(
@@ -191,7 +80,6 @@ async fn resolve(
     ws: &str,
     name: &str,
     config: &Map<String, Value>,
-    project: &FsPath,
 ) -> Result<(String, ServerConfig), NodeError> {
     let fail = |m: String| NodeError::Message(m);
     if name == "customMcpServerTool" {
@@ -217,16 +105,10 @@ async fn resolve(
         let cfg = remote(s, &row).map_err(|e| fail(e.message))?;
         return Ok((str_col(&row, "name").into(), cfg));
     }
-    let raw = match native_config(name, config, project) {
-        Some(v) => v,
-        None => {
-            let v = config.get("mcpServerConfig").cloned().unwrap_or_default();
-            if v.is_null() || v.as_str().is_some_and(|t| t.trim().is_empty()) {
-                return Err(fail("Custom MCP: the server configuration is empty".into()));
-            }
-            v
-        }
-    };
+    let raw = config.get("mcpServerConfig").cloned().unwrap_or_default();
+    if raw.is_null() || raw.as_str().is_some_and(|t| t.trim().is_empty()) {
+        return Err(fail("Custom MCP: the server configuration is empty".into()));
+    }
     let server = if name == "customMCP" { "mcp" } else { name };
     Ok((
         server.trim_end_matches("MCP").into(),
@@ -279,7 +161,6 @@ async fn locate(
     ws: &str,
     name: &str,
     config: &Row,
-    project: &FsPath,
 ) -> Result<Server, NodeError> {
     let needs_credential = s.node(name).is_some_and(|n| {
         let mut all = n.inputs.iter();
@@ -303,6 +184,10 @@ async fn locate(
         return slack_server(secret);
     }
     if vibeflow_tools_native::server_catalog(name, &secret, &s.tool_env).is_some() {
+        let mut secret = secret;
+        if let Some(p) = config.get("projectPath") {
+            secret.insert("projectPath".into(), p.clone());
+        }
         return Ok(Server::Inside(secret));
     }
     if let Some(r) = vibeflow_tools_native::hosted_server(name, config, &secret, &s.tool_env).await
@@ -314,7 +199,7 @@ async fn locate(
         };
         return Ok(Server::Outside(name.trim_end_matches("MCP").into(), cfg));
     }
-    let (server, cfg) = resolve(s, ws, name, config, project).await?;
+    let (server, cfg) = resolve(s, ws, name, config).await?;
     Ok(Server::Outside(server, cfg))
 }
 
@@ -337,10 +222,9 @@ pub async fn agent_tools(
     s: &AppState,
     ws: &str,
     sel: &ToolSelection,
-    project: &FsPath,
 ) -> Result<Vec<Arc<dyn Tool>>, NodeError> {
     let chosen = actions(&sel.config);
-    let found = locate(s, ws, &sel.name, &sel.config, project).await?;
+    let found = locate(s, ws, &sel.name, &sel.config).await?;
     if chosen.is_empty() {
         return Err(NodeError::Message(format!(
             "The MCP server {} has no selected action",
@@ -407,10 +291,9 @@ pub async fn list_actions(
         *t = "vibeflow_preview_user".into();
     }
     let bad = |e: NodeError| ApiError::bad_request(e.to_string());
-    let root = &s.tool_env.default_root;
     let option =
         |name: &str, about: &str| json!({"label": name, "name": name, "description": about});
-    let cfg = match locate(s, user.ws(), name, &inputs, root)
+    let cfg = match locate(s, user.ws(), name, &inputs)
         .await
         .map_err(bad)?
     {
@@ -1001,23 +884,6 @@ mod tests {
             format!("https://x.io/{MASK}")
         );
         assert_eq!(mask_url("https://x.io"), "https://x.io");
-    }
-
-    #[test]
-    fn native_servers_are_commands() {
-        let c = json!({"headless": true, "browser": "firefox"});
-        let v = native_config(
-            "playwrightMCP",
-            c.as_object().expect("object"),
-            FsPath::new("."),
-        );
-        let Ok(ServerConfig::Stdio { command, args, .. }) =
-            ServerConfig::parse(&v.unwrap_or_default())
-        else {
-            panic!("not a command")
-        };
-        assert_eq!(command, "npx");
-        assert!(args.contains(&"--headless".into()) && args.ends_with(&["firefox".into()]));
     }
 
     #[test]

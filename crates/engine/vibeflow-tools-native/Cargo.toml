@@ -10,6 +10,9 @@ license.workspace = true
 vibeflow-node-api = { workspace = true, features = ["runtime"] }
 # Signature of the requests to AWS.
 vibeflow-llm.workspace = true
+# Integrated browser: Playwright and Chrome DevTools nodes.
+vibeflow-browser.workspace = true
+tracing.workspace = true
 # Web pages of the Web Scraper Tool.
 vibeflow-rag.workspace = true
 serde_json.workspace = true

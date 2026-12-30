@@ -289,7 +289,6 @@ AGENT_MCP = {
 }
 MCP_ACTIONS = {"label": "Available Actions", "name": "mcpActions", "type": "asyncMultiOptions", "loadMethod": "listActions",
                "description": "Read from the server. Only the chosen actions are given to the agent."}
-HEADLESS = {"label": "Headless", "name": "headless", "type": "boolean", "optional": True, "description": "No visible browser window"}
 MCP_SERVERS = [
     ("customMCP", "Custom MCP", "Any MCP server: a command of this computer, or an address", [
         {"label": "MCP Server Config", "name": "mcpServerConfig", "type": "code", "acceptVariable": True,
@@ -298,15 +297,12 @@ MCP_SERVERS = [
          "placeholder": '{"url": "https://example.com/mcp", "headers": {"Authorization": "Bearer {{$vars.TOKEN}}"}}'}]),
     ("customMcpServerTool", "Custom MCP Server", "Authorized server of the Tools page", [
         {"label": "Custom MCP Server", "name": "mcpServerId", "type": "asyncOptions", "loadMethod": "listServers"}]),
-    ("serenaMCP", "Serena", "Semantic code analysis and editing. Needs uv.", [
+    ("serenaMCP", "Serena", "Analysis and editing of the code by symbols. Built in.", [
         {"label": "Project Path", "name": "projectPath", "type": "string", "optional": True, "description": "Default: the workspace of the conversation"}]),
-    ("playwrightMCP", "Playwright", "Browser automation. Needs Node.js 18 or later.", [
-        HEADLESS,
-        {"label": "Browser", "name": "browser", "type": "options", "optional": True, "options": [
-            {"label": b.capitalize(), "name": b} for b in ("chrome", "firefox", "webkit", "msedge")]}]),
-    ("chromeDevToolsMCP", "Chrome DevTools", "Inspection, performance, network and console of Chrome. Needs Node.js 20 or later.", [
-        HEADLESS,
-        {"label": "Isolated", "name": "isolated", "type": "boolean", "optional": True, "description": "Temporary profile, deleted at the end"}]),
+    ("playwrightMCP", "Playwright", "Automation of the integrated browser: the page is visible in the side panel of the ChatBot. Built in.", [
+    ]),
+    ("chromeDevToolsMCP", "Chrome DevTools", "Inspection, performance, network and console of the integrated browser. Built in.", [
+    ]),
     ("slackMCP", "Slack MCP", "Channels, messages, threads and users of Slack. With a bot token the tools are built in; with an account they come from the MCP server of Slack.", [
         {"label": "Connect Credential", "name": "credential", "type": "credential", "credentialNames": ["slackApi", "slackOAuth2"]}]),
     ("braveSearchMCP", "Brave Search MCP", "Web, news, images, videos and places with Brave Search. Built in.", [
@@ -1279,12 +1275,6 @@ def stripe_inputs():
                                   "options": every[2:] if name == "balance" else every} for label, name in lists)]
 
 
-OPENAPI_CODE = """const response = await fetch($url, $options);
-const text = await response.text();
-return response.ok ? text : `HTTP ${response.status} ${response.statusText}\\n${text}`;
-"""
-
-
 def openapi_inputs():
     by = lambda kind: {"show": {"inputType": [kind]}}
     return [
@@ -1296,8 +1286,6 @@ def openapi_inputs():
         {"label": "Return Direct", "name": "returnDirect", "type": "boolean", "optional": True, "description": "The result is the answer of the agent, without another call to the model"},
         {"label": "Headers", "name": "headers", "type": "json", "acceptVariable": True, "optional": True, "additionalParams": True, "description": 'Headers sent with every request, for example {"Authorization": "Bearer {{$vars.token}}"}'},
         {"label": "Remove null parameters", "name": "removeNulls", "type": "boolean", "optional": True, "description": "Remove the arguments whose value is null"},
-        {"label": "Custom Code", "name": "customCode", "type": "code", "codeExample": OPENAPI_CODE, "default": OPENAPI_CODE, "optional": True, "additionalParams": True,
-         "description": "JavaScript that sends the request and returns a text. Variables: $url, $options, $PathParameters, $QueryParameters, $HeaderParameters, $RequestBody, $flow.sessionId, $flow.chatId, $flow.chatflowId, $flow.input, $flow.state, $vars.NAME."},
     ]
 
 

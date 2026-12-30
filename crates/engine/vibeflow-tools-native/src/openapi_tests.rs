@@ -158,7 +158,10 @@ async fn requests() {
     let k = kit(json!({"headers": "{\"Authorization\": \"Bearer s\", \"x-trace\": \"mine\"}", "removeNulls": true}))
         .await
         .unwrap();
-    let run = |name: &str, args: Value| k.variables(op(&k, name), &args);
+    let run = |name: &str, args: Value| {
+        k.prepared(op(&k, name), &args)
+            .map(|(args, url, options)| json!({"$url": url, "$options": options, "args": args}))
+    };
     let v = run("listEvents", json!({"QueryParameters": {"city": "Saint-Étienne & co", "tags": ["a", "b c"], "ids": [1, 2], "page": {"size": 5}, "filter": {"x": 1}},
         "HeaderParameters": {"X-Trace": "model"}})).unwrap();
     assert_eq!(
@@ -169,7 +172,7 @@ async fn requests() {
         v["$options"],
         json!({"method": "GET", "headers": {"Authorization": "Bearer s", "x-trace": "mine"}})
     );
-    assert_eq!(v["$PathParameters"], json!({}));
+    assert_eq!(v["args"]["PathParameters"], json!({}));
 
     // An object written as a text, and values without content.
     let v = run(
@@ -179,7 +182,7 @@ async fn requests() {
     .unwrap();
     assert_eq!(v["$options"]["body"], "{\"name\":\"Fair\"}");
     assert_eq!(v["$options"]["headers"]["Content-Type"], "application/json");
-    assert_eq!(v["$RequestBody"], json!({"name": "Fair"}));
+    assert_eq!(v["args"]["RequestBody"], json!({"name": "Fair"}));
 
     let v = run("login", json!({"RequestBody": {"user": "a&b"}})).unwrap();
     assert_eq!(v["$options"]["body"], "user=a%26b");
@@ -211,10 +214,10 @@ async fn choices_and_errors() {
         .await
         .unwrap();
     assert_eq!((k.operations.len(), k.return_direct), (1, true));
-    let v = k
-        .variables(&k.operations[0], &json!({"RequestBody": "x"}))
+    let (_, url, _) = k
+        .prepared(&k.operations[0], &json!({"RequestBody": "x"}))
         .unwrap();
-    assert_eq!(v["$url"], "http://localhost:1/note");
+    assert_eq!(url, "http://localhost:1/note");
     // First version of the node.
     let old = map(json!({"yamlFile": file(EVENTS)}));
     assert_eq!(Toolkit::new(&old).await.unwrap().operations.len(), 6);
@@ -293,8 +296,7 @@ fn hostile_files() {
 }
 
 #[test]
-fn the_form_shows_the_code_that_runs() {
+fn the_form_no_longer_asks_for_javascript() {
     let all = include_str!("../../../../assets/nodes/catalog.json");
-    let code = json!(crate::openapi::DEFAULT_CODE).to_string();
-    assert!(all.contains(&format!("\"default\": {code}")));
+    assert!(all.contains("openAPIToolkit") && !all.contains("\"customCode\""));
 }

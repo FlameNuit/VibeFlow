@@ -1076,3 +1076,44 @@ de passe, le widget officiel, et le téléchargement des fichiers cités par une
 - Les outils intégrés de Gemini et d'Anthropic ne sont pas faits (TD-ENG-03).
 
 **Dépendance** : option `normalize-path` de `tower-http` et `base64` dans `vibeflow-llm`, déjà présents dans le projet.
+
+## VF-ADR-54 — Outils en Rust exclusivement (2.0)
+
+**Décision.** Les outils personnalisés sont écrits en Rust. À l'enregistrement, le serveur les compile en WebAssembly (`vibeflow-tool-runtime`) et garde le
+code compilé dans la colonne `tool.wasm` ; `wasmi` l'exécute avec un délai, un arrêt et une limite de mémoire. Un outil ne voit ni les fichiers ni les processus du serveur :
+il n'a que ses entrées, les variables, l'heure et des requêtes HTTP.
+
+- Le code compilé vient toujours du serveur : celui qu'un client envoie est ignoré. Un outil importé est compilé à son premier appel.
+- La compilation demande `rustc` et la cible `wasm32-unknown-unknown` sur la machine de VibeFlow ; l'exécution, non. Les 13 modèles de la Marketplace sont livrés compilés.
+- Un ancien outil JavaScript garde son code, porte la mention « To convert to Rust » et est refusé par les workflows avec un message clair.
+- Playwright, Chrome DevTools et Serena sont réécrits en Rust et intégrés : plus besoin de Node.js ni de Python. Serena lit la structure du code sans serveur de
+  langage : le renommage se fait par nom.
+- Le code JavaScript de l'OpenAPI Toolkit est retiré : la requête est faite par le programme.
+- Ne sont pas des outils et restent en JavaScript : le nœud Custom Function, la réécriture des réponses et le chargeur de documents personnalisé. Les serveurs MCP
+  ajoutés par l'utilisateur restent des programmes externes.
+
+## VF-ADR-55 — Navigateur intégré (2.0)
+
+**Décision.** `vibeflow-browser` pilote un Chrome, Chromium ou Edge de l'ordinateur, sans fenêtre, par le protocole DevTools. Chaque conversation a son propre
+contexte (cookies séparés). Le panneau reçoit les images de la page en SSE et renvoie les gestes ; les agents utilisent la même page.
+
+- L'outil Bash reconnaît le serveur local que lance une commande (adresse écrite, port de la commande) et émet `localServer` : le panneau s'ouvre à cette adresse.
+- Un agent qui a l'outil Bash reçoit dix actions `browser_*` sans configuration.
+- Sur un serveur partagé, les adresses privées sont refusées, sauf les ports ouverts par la conversation ; `VIBEFLOW_BROWSER_ALLOW_PRIVATE` change cette règle.
+
+## VF-ADR-56 — Explorateur de fichiers (2.0)
+
+**Décision.** Lecture seule, limitée au dossier du workspace de la conversation (liens compris). Les aperçus sont faits par le serveur : pages de PDF dessinées par
+`hayro`, Word et PowerPoint convertis en HTML par du code Rust qui échappe tout le texte. Une page HTML du projet est téléchargée, jamais affichée avec les droits de l'application.
+
+## VF-ADR-57 — Task List (2.0)
+
+**Décision.** L'outil `task_list` est donné à chaque agent du ChatBot qui a au moins un outil. La liste est gardée avec la conversation (`chatbot_session.tasks`) et
+affichée en direct par l'événement `taskList`. Une tâche n'est terminée qu'avec une vérification écrite et des sous-tâches terminées : le serveur refuse le reste. Une liste
+inachevée est rappelée à l'agent au message suivant ; « Resume » relance le travail. La limite d'appels d'un agent passe de 25 à 100 (`VIBEFLOW_AGENT_MAX_TURNS`).
+
+## VF-ADR-58 — Dossiers de workflows et onglets du ChatBot (2.0)
+
+**Décision.** Les dossiers sont une table (`workflow_folder`) et `chat_flow.folderId`, sans lien avec la catégorie. Supprimer un dossier remonte son contenu d'un niveau.
+L'icône est un PNG de 256 Ko au plus. Les onglets sont gardés par le navigateur ; seul l'onglet visible est affiché, les autres exécutions continuent dans le serveur et sont
+rejointes au retour.

@@ -75,12 +75,21 @@ async fn dynamodb_and_sns() {
 async fn tools_of_the_original_program() {
     let a = App::new().await;
     let body = json!({"name": "shout", "description": "d", "color": "#fff",
-        "schema": "[{\"property\":\"text\",\"type\":\"string\",\"description\":\"t\",\"required\":true}]", "func": "return $text.toUpperCase()"});
+        "schema": "[{\"property\":\"text\",\"type\":\"string\",\"description\":\"t\",\"required\":true}]", "func": "use vibeflow::*;\npub fn run(input: &Input) -> String { input.text(\"text\").to_uppercase() }"});
     let made = a.ok(Method::POST, "/tools", body).await;
     // Never opened here: the engine knows the names of the original program.
     let config = json!({"selectedTool": made["id"], "customToolName": "old"});
     let r = ask(&a, tool("customTool", config, &[("text", "krill")]), "x").await;
     assert!(r.contains("KRILL"), "{r}");
+    // A JavaScript tool of version 1.0 is kept, but no workflow runs it.
+    let old = json!({"Tool": [{"id": "old-js", "name": "old_js", "description": "d", "color": "#fff", "schema": "[]", "func": "return 1"}]});
+    a.ok(Method::POST, "/export-import/import", old).await;
+    let l = a.get("/tools").await;
+    let kept = l.as_array().unwrap().iter().find(|t| t["name"] == "old_js").unwrap().clone();
+    assert_eq!((&kept["language"], &kept["func"]), (&json!("javascript"), &json!("return 1")));
+    let config = json!({"selectedTool": kept["id"]});
+    let r = ask(&a, tool("customTool", config, &[]), "x").await;
+    assert!(r.contains("rewrite its code in Rust"), "{r}");
     let r = ask(&a, tool("customTool", json!({}), &[("text", "a")]), "x").await;
     assert!(r.contains("customTool"), "{r}");
 

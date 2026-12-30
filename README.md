@@ -7,7 +7,7 @@
 **Créez des agents IA et des workflows en les dessinant.**<br>
 Un seul programme, écrit en Rust : serveur natif, interface WebAssembly, sans Node.js.
 
-[![Release](https://img.shields.io/badge/release-1.0-6d28d9)](https://github.com/FlameNuit/VibeFlow/releases/tag/v1.0)
+[![Release](https://img.shields.io/badge/release-2.0-6d28d9)](https://github.com/FlameNuit/VibeFlow/releases/tag/v2.0)
 [![Licence](https://img.shields.io/badge/licence-Apache--2.0-2563eb)](LICENSE)
 [![Rust](https://img.shields.io/badge/Rust-2024-b7410e?logo=rust)](Cargo.toml)
 [![Windows](https://img.shields.io/badge/Windows-11%20x64-0078d4)](#-télécharger-pour-windows)
@@ -32,14 +32,19 @@ Un seul programme, écrit en Rust : serveur natif, interface WebAssembly, sans N
 |---|---|
 | 🧩 **Agentflows** | Éditeur visuel, 15 types de nœuds : LLM, agent, condition, boucle, itération, validation humaine, HTTP, JavaScript, sous-flow… Chaque exécution est tracée. |
 | 🪄 **Generate** | Un agentflow complet à partir de sa description. |
-| 💬 **ChatBot** | Réponses en flux, conversations gardées, questions de relance, dictée au micro et lecture à voix haute. |
+| 💬 **ChatBot** | Plusieurs conversations en onglets, liste des tâches en direct, réponses en flux, conversations gardées, questions de relance, dictée au micro et lecture à voix haute. |
+| 🌍 **Navigateur intégré** | Dans le volet droit du ChatBot : il s'ouvre quand un agent lance un serveur local, et les agents y testent l'application. Demande Chrome, Chromium ou Edge. |
+| 🗂️ **Fichiers et dossiers** | Explorateur du projet avec aperçu Markdown, PDF, Word et PowerPoint ; workflows classés en dossiers et sous-dossiers, avec vos icônes PNG. |
 | 📚 **Document Stores** | PDF, Word, Excel, PowerPoint, CSV, pages web… indexés localement ou dans l'une des [17 bases vectorielles externes](docs/BASES_VECTORIELLES.md), avec recherche hybride et graphe de connaissances. |
 | 🤖 **Modèles** | 29 modèles de chat et 16 embeddings : Ollama (local), OpenAI et compatibles, Azure, Anthropic, Gemini, Vertex AI, AWS Bedrock, Cohere, HuggingFace, IBM Watsonx… |
+| 🦀 **Outils en Rust** | Outils intégrés et outils personnalisés en Rust, compilés en WebAssembly et isolés. Écrire un outil demande [Rust](https://rustup.rs) et `rustup target add wasm32-unknown-unknown` ; l'utiliser, non. |
 | 🔧 **Outils et MCP** | Fichiers, commandes, git, recherche web, Gmail, Google Agenda, Drive, Slack, Teams, Jira, Stripe… Serveurs MCP utilisés par les agents, et agentflows publiés comme serveurs MCP. |
 | 📊 **Évaluations et suivi** | Jeux de questions, évaluateurs, coûts et latences ; traces vers LangSmith, LangFuse, Phoenix, Opik… ; compteurs Prometheus et OpenTelemetry. |
 | 🌐 **Intégration** | API HTTP, webhooks signés, planifications, formulaires, widget de chat pour votre site. |
 | 👥 **Équipe** | Comptes, rôles, espaces de travail, clés API, credentials chiffrés. |
 | 🗄️ **Données** | SQLite sans rien installer, ou PostgreSQL, MySQL et MariaDB ; mode queue avec Redis. |
+
+<img src="docs/captures/chatbot.jpg" alt="ChatBot : conversations en onglets, liste des tâches d'un agent et navigateur intégré" width="900">
 
 <table>
 <tr>
@@ -56,11 +61,11 @@ Un seul programme, écrit en Rust : serveur natif, interface WebAssembly, sans N
 
 | Version | Téléchargement | Vos données |
 |---|---|---|
-| **Installateur** (conseillé) | [**VibeFlow-0.1.0-windows-x64-setup.exe**](https://github.com/FlameNuit/VibeFlow/releases/download/v1.0/VibeFlow-0.1.0-windows-x64-setup.exe) (45 Mo) | `%APPDATA%\VibeFlow` |
-| **Portable**, sans installation | [**VibeFlow-0.1.0-windows-x64-portable.zip**](https://github.com/FlameNuit/VibeFlow/releases/download/v1.0/VibeFlow-0.1.0-windows-x64-portable.zip) (69 Mo) | dossier `data` voisin |
-| Empreintes SHA-256 | [SHA256SUMS.txt](https://github.com/FlameNuit/VibeFlow/releases/download/v1.0/SHA256SUMS.txt) | |
+| **Installateur** (conseillé) | [**VibeFlow-2.0.0-windows-x64-setup.exe**](https://github.com/FlameNuit/VibeFlow/releases/download/v2.0/VibeFlow-2.0.0-windows-x64-setup.exe) (47 Mo) | `%APPDATA%\VibeFlow` |
+| **Portable**, sans installation | [**VibeFlow-2.0.0-windows-x64-portable.zip**](https://github.com/FlameNuit/VibeFlow/releases/download/v2.0/VibeFlow-2.0.0-windows-x64-portable.zip) (72 Mo) | dossier `data` voisin |
+| Empreintes SHA-256 | [SHA256SUMS.txt](https://github.com/FlameNuit/VibeFlow/releases/download/v2.0/SHA256SUMS.txt) | |
 
-Les paquets de la release 1.0 portent le numéro de construction 0.1.0. Ils ne sont pas signés : Windows peut afficher un avertissement au premier lancement.
+Les paquets ne sont pas signés : Windows peut afficher un avertissement au premier lancement.
 
 **Premiers pas**
 
@@ -177,7 +182,7 @@ cargo test --workspace --exclude vibeflow-desktop
 |---|---|
 | `crates/core` | modèle de flow, variables, API des nœuds (natif et WASM) |
 | `crates/backend` | configuration, chiffrement, base, authentification, queue |
-| `crates/engine` | moteur, modèles, nœuds, outils, RAG, MCP, JavaScript |
+| `crates/engine` | moteur, modèles, nœuds, outils, exécution des outils en Rust, navigateur, RAG, MCP, JavaScript |
 | `crates/server` | API HTTP, serveur et ligne de commande |
 | `crates/frontend` | interface Leptos, widget et vue Graphe |
 | `crates/apps` | application de bureau (Tauri) |
@@ -193,7 +198,7 @@ cargo test --workspace --exclude vibeflow-desktop
 | État réel et suivi | [PROJECT_STATUS.md](PROJECT_STATUS.md) · [IMPLEMENTATION_TRACKER.md](IMPLEMENTATION_TRACKER.md) |
 | Choix techniques et limites | [ARCHITECTURE_DECISIONS.md](ARCHITECTURE_DECISIONS.md) · [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md) |
 
-**Bon à savoir** : 541 tests automatiques passent sous Windows 11. Plusieurs intégrations (Gmail, Slack, Jira, Stripe, certains modèles…) n'ont été essayées qu'avec de
+**Bon à savoir** : 566 tests automatiques passent sous Windows 11. Plusieurs intégrations (Gmail, Slack, Jira, Stripe, certains modèles…) n'ont été essayées qu'avec de
 faux services locaux ; elles sont listées dans [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md).
 
 ## ⚖️ Licence

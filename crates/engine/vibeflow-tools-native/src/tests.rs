@@ -28,6 +28,7 @@ fn fixture() -> Fixture {
         project_dir: None,
         cancel: CancellationToken::new(),
         artifacts: Default::default(),
+        sink: std::sync::Arc::new(vibeflow_node_api::runtime::NullSink),
     };
     Fixture {
         _dir: dir,
@@ -390,4 +391,72 @@ fn truncation_reports_the_remainder() {
         truncate("abcdef".into(), 4),
         "abcd\n[truncated: 2 more characters]"
     );
+}
+
+#[tokio::test]
+async fn code_is_read_and_changed_by_symbol() {
+    let f = fixture();
+    std::fs::write(f.root.join("a.rs"), "struct Cart;\nimpl Cart {\n    /// Sum.\n    fn total(&self) -> u32 {\n        1\n    }\n}\nfn main() {\n    // total\n    Cart.total();\n}\n").unwrap();
+    let tools = crate::serena::tools("", &f.env);
+    let call = async |name: &str, args: Value| {
+        let t = tools.iter().find(|t| t.name() == name).unwrap();
+        t.call(args, &f.ctx).await.unwrap_or_else(|e| format!("Error: {e}"))
+    };
+    let r = call("get_symbols_overview", json!({"relative_path": "a.rs"})).await;
+    assert!(r.contains("Cart") && r.contains("main"), "{r}");
+    let r = call("find_symbol", json!({"name_path": "Cart/total", "name_path_pattern": "Cart/total", "include_body": true})).await;
+    assert!(r.contains("-> u32"), "{r}");
+    let r = call("replace_symbol_body", json!({"name_path": "Cart/total", "relative_path": "a.rs", "body": "fn total(&self) -> u32 {\n        2\n    }"})).await;
+    let text = || std::fs::read_to_string(f.root.join("a.rs")).unwrap();
+    assert!(text().contains("        2\n") && !text().contains("        1\n"), "{r}\n{}", text());
+    let r = call("rename_symbol", json!({"name_path": "Cart/total", "relative_path": "a.rs", "new_name": "sum"})).await;
+    assert!(text().contains("Cart.sum()") && text().contains("// total"), "{r}\n{}", text());
+    let r = call("read_file", json!({"relative_path": "../x"})).await;
+    assert!(r.starts_with("Error"), "{r}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn agents_test_a_page_in_the_integrated_browser() {
+    if vibeflow_browser::installed().is_none() {
+        eprintln!("no browser on this computer");
+        return;
+    }
+    let app = axum::Router::new().route("/", axum::routing::get(|| async {
+        axum::response::Html("<title>App</title><button onclick=\"this.textContent='Saved'\">Save</button>")
+    }));
+    let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}/", l.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(l, app).await.unwrap() });
+    let f = fixture();
+    f.env.browsers.allow_private(true);
+    let tools = browser_companions(&f.env);
+    let call = async |name: &str, args: Value| {
+        let t = tools.iter().find(|t| t.name() == name).unwrap();
+        t.call(args, &f.ctx).await.unwrap()
+    };
+    call("browser_navigate", json!({"url": url})).await;
+    call("browser_click", json!({"ref": "button"})).await;
+    let r = call("browser_snapshot", json!({})).await;
+    assert!(r.contains("Saved"), "{r}");
+    f.env.browsers.close("c").await;
+}
+
+/// The agent may finish at once: the server must be known in the answer of the tool.
+#[tokio::test]
+async fn a_server_started_in_the_background_is_awaited() {
+    if std::process::Command::new("python").arg("--version").output().is_err() {
+        eprintln!("python is missing");
+        return;
+    }
+    let f = fixture();
+    let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = l.local_addr().unwrap().port();
+    drop(l);
+    let command = format!("python -m http.server {port} --bind 127.0.0.1");
+    let r = f.call("bashTool", json!({"command": command, "background": true})).await.unwrap();
+    let r: Value = serde_json::from_str(&r).unwrap();
+    f.call("bashTool", json!({"action": "kill", "id": r["id"]})).await.unwrap();
+    assert_eq!(r["url"], format!("http://localhost:{port}/"), "{r}");
+    let s = f.env.browsers.policy(&f.ctx.chat_id).recent_server().unwrap();
+    assert_eq!(s.port, port);
 }

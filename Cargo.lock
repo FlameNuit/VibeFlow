@@ -8539,6 +8539,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
 
 [[package]]
+name = "string-interner"
+version = "0.19.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "23de088478b31c349c9ba67816fa55d9355232d63c3afea8bf513e31f0f1d2c0"
+dependencies = [
+ "hashbrown 0.15.5",
+ "serde",
+]
+
+[[package]]
 name = "string_cache"
 version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -10101,7 +10111,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "vibeflow-api"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -10132,6 +10142,7 @@ dependencies = [
  "urlencoding",
  "uuid",
  "vibeflow-auth",
+ "vibeflow-browser",
  "vibeflow-config",
  "vibeflow-core",
  "vibeflow-crypto",
@@ -10146,6 +10157,7 @@ dependencies = [
  "vibeflow-nodes-agentflow",
  "vibeflow-queue",
  "vibeflow-rag",
+ "vibeflow-tool-runtime",
  "vibeflow-tools-native",
  "vibeflow-vectorstores",
  "zip 2.6.1",
@@ -10153,7 +10165,7 @@ dependencies = [
 
 [[package]]
 name = "vibeflow-auth"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "chrono",
  "jsonwebtoken",
@@ -10165,8 +10177,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "vibeflow-browser"
+version = "2.0.0"
+dependencies = [
+ "axum",
+ "base64 0.22.1",
+ "futures",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tokio-tungstenite",
+ "tracing",
+ "url",
+]
+
+[[package]]
 name = "vibeflow-config"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "dotenvy",
  "thiserror 2.0.21",
@@ -10174,7 +10201,7 @@ dependencies = [
 
 [[package]]
 name = "vibeflow-core"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "chrono",
  "serde",
@@ -10185,7 +10212,7 @@ dependencies = [
 
 [[package]]
 name = "vibeflow-crypto"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "aes",
  "base64 0.22.1",
@@ -10204,7 +10231,7 @@ dependencies = [
 
 [[package]]
 name = "vibeflow-db"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -10220,7 +10247,7 @@ dependencies = [
 
 [[package]]
 name = "vibeflow-desktop"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "anyhow",
  "rfd",
@@ -10234,7 +10261,7 @@ dependencies = [
 
 [[package]]
 name = "vibeflow-engine"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "async-trait",
  "chrono",
@@ -10255,7 +10282,7 @@ dependencies = [
 
 [[package]]
 name = "vibeflow-flow-model"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "regex-lite",
  "serde",
@@ -10264,7 +10291,7 @@ dependencies = [
 
 [[package]]
 name = "vibeflow-graph-view"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "eframe",
  "egui_graphs",
@@ -10280,7 +10307,7 @@ dependencies = [
 
 [[package]]
 name = "vibeflow-js"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "reqwest 0.12.28",
  "rquickjs",
@@ -10291,7 +10318,7 @@ dependencies = [
 
 [[package]]
 name = "vibeflow-kg"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "async-trait",
  "chrono",
@@ -10311,7 +10338,7 @@ dependencies = [
 
 [[package]]
 name = "vibeflow-llm"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -10336,7 +10363,7 @@ dependencies = [
 
 [[package]]
 name = "vibeflow-mcp"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -10351,7 +10378,7 @@ dependencies = [
 
 [[package]]
 name = "vibeflow-node-api"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "async-trait",
  "futures",
@@ -10364,7 +10391,7 @@ dependencies = [
 
 [[package]]
 name = "vibeflow-nodes-agentflow"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -10385,7 +10412,7 @@ dependencies = [
 
 [[package]]
 name = "vibeflow-queue"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "base64 0.22.1",
  "futures",
@@ -10402,7 +10429,7 @@ dependencies = [
 
 [[package]]
 name = "vibeflow-rag"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "axum",
  "base64 0.22.1",
@@ -10429,6 +10456,7 @@ dependencies = [
  "tokio-tungstenite",
  "unicode-normalization",
  "urlencoding",
+ "vibeflow-browser",
  "vibeflow-llm",
  "vibeflow-node-api",
  "walkdir",
@@ -10437,7 +10465,7 @@ dependencies = [
 
 [[package]]
 name = "vibeflow-server"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "anyhow",
  "axum",
@@ -10462,8 +10490,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "vibeflow-tool-runtime"
+version = "2.0.0"
+dependencies = [
+ "chrono",
+ "chrono-tz 0.10.4",
+ "hex",
+ "proc-macro2",
+ "reqwest 0.12.28",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "tokio",
+ "tokio-util",
+ "wasmi",
+]
+
+[[package]]
 name = "vibeflow-tools-native"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -10483,7 +10528,9 @@ dependencies = [
  "tempfile",
  "tokio",
  "tokio-util",
+ "tracing",
  "urlencoding",
+ "vibeflow-browser",
  "vibeflow-llm",
  "vibeflow-node-api",
  "vibeflow-rag",
@@ -10491,7 +10538,7 @@ dependencies = [
 
 [[package]]
 name = "vibeflow-ui"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "console_error_panic_hook",
  "js-sys",
@@ -10510,7 +10557,7 @@ dependencies = [
 
 [[package]]
 name = "vibeflow-vars"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "regex-lite",
  "serde_json",
@@ -10518,7 +10565,7 @@ dependencies = [
 
 [[package]]
 name = "vibeflow-vectorstores"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -10704,6 +10751,56 @@ dependencies = [
  "quote",
  "sha2 0.10.9",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "wasmi"
+version = "2.0.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f3f534336d3e3b8dbb46536709482591cfecfc1efa060424242c2a7b0ad1a5ce"
+dependencies = [
+ "spin",
+ "wasmi_collections",
+ "wasmi_core",
+ "wasmi_ir",
+ "wasmparser",
+]
+
+[[package]]
+name = "wasmi_collections"
+version = "2.0.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8b07dc3cdaeec8e0502b5fb00e92dbf1db10ee8c5324972b7045e68f896289f3"
+dependencies = [
+ "string-interner",
+]
+
+[[package]]
+name = "wasmi_core"
+version = "2.0.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "330754f7444461731da70bfb6f675be079745f1489effa33050907dda71a0a4e"
+dependencies = [
+ "libm",
+]
+
+[[package]]
+name = "wasmi_ir"
+version = "2.0.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1087dd09108e51ea829e584f80443c1c424b811898eda4a832c660294051a3b0"
+dependencies = [
+ "wasmi_core",
+]
+
+[[package]]
+name = "wasmparser"
+version = "0.228.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4abf1132c1fdf747d56bbc1bb52152400c70f336870f968b85e89ea422198ae3"
+dependencies = [
+ "bitflags 2.13.2",
+ "indexmap 2.15.0",
 ]
 
 [[package]]

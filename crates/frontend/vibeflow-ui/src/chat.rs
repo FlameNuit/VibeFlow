@@ -605,8 +605,12 @@ pub fn AskBar(
     };
     let area = NodeRef::<leptos::html::Textarea>::new();
     Effect::new(move |_| {
-        text.track();
+        let now = text.get();
         if let Some(a) = area.get() {
+            // The height is that of the new text: it may not be in the page yet.
+            if a.value() != now {
+                a.set_value(&now);
+            }
             grow(&a);
         }
     });

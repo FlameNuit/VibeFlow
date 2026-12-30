@@ -125,6 +125,7 @@ fn ctx() -> ToolCallContext {
         project_dir: None,
         cancel: CancellationToken::new(),
         artifacts: Default::default(),
+        sink: std::sync::Arc::new(vibeflow_node_api::runtime::NullSink),
     }
 }
 

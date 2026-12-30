@@ -1,7 +1,6 @@
 //! OpenAPI Toolkit: every chosen operation of an OpenAPI 3 file becomes a function of the agent.
 //!
-//! This module reads the file, describes the functions and prepares their requests. The code of
-//! the node, or [`DEFAULT_CODE`], then sends them from the JavaScript engine of the host.
+//! This module reads the file, describes the functions, then prepares and sends their requests.
 
 use base64::Engine;
 use serde_json::{Map, Value, json};
@@ -10,13 +9,9 @@ use std::time::Duration;
 /// Name of the node.
 pub const OPENAPI: &str = "openAPIToolkit";
 
-/// Code of a node that has none. The catalogue shows the same one.
-pub const DEFAULT_CODE: &str = "const response = await fetch($url, $options);
-const text = await response.text();
-return response.ok ? text : `HTTP ${response.status} ${response.statusText}\\n${text}`;
-";
-
 const MAX_FILE: usize = 20 * 1024 * 1024;
+/// Size of an answer accepted from the service.
+const MAX_ANSWER: usize = 20 * 1024 * 1024;
 /// Parts of a description kept for one operation: a file may repeat itself without end.
 const MAX_PARTS: usize = 1500;
 const METHODS: [&str; 5] = ["get", "post", "put", "delete", "patch"];
@@ -797,7 +792,6 @@ fn multipart(m: &Map<String, Value>) -> Result<(String, String), String> {
 #[derive(Debug)]
 pub struct Toolkit {
     pub operations: Vec<Operation>,
-    pub code: String,
     pub return_direct: bool,
     server: String,
     headers: Map<String, Value>,
@@ -836,13 +830,13 @@ impl Toolkit {
                 "OpenAPI: the address of the server must start with http:// or https:// (\"{server}\"): type it in Server"
             ));
         }
-        let code = match text_of(config, "customCode") {
-            "" => DEFAULT_CODE,
-            c => c,
-        };
+        // The first version sent the requests from JavaScript, which a flow could replace.
+        let code = text_of(config, "customCode");
+        if !code.is_empty() && !(code.contains("fetch(") && code.len() < 600) {
+            tracing::warn!("OpenAPI Toolkit: the JavaScript of the node is ignored since 2.0");
+        }
         Ok(Self {
             operations,
-            code: code.into(),
             return_direct: is_on(config, "returnDirect"),
             server: server.into(),
             headers,
@@ -850,16 +844,55 @@ impl Toolkit {
         })
     }
 
-    /// Variables given to the code: `$url`, `$options` and the arguments of the model.
-    pub fn variables(&self, op: &Operation, args: &Value) -> Result<Map<String, Value>, String> {
+    /// Checked arguments, address and options of a call.
+    pub(crate) fn prepared(
+        &self,
+        op: &Operation,
+        args: &Value,
+    ) -> Result<(Map<String, Value>, String, Value), String> {
         let args = op.arguments(args, self.remove_nulls);
         let (url, options) = op.request(&self.server, &self.headers, &args)?;
-        let mut out: Map<String, Value> = args
-            .into_iter()
-            .map(|(k, v)| (format!("${k}"), v))
-            .collect();
-        out.insert("$url".into(), json!(url));
-        out.insert("$options".into(), options);
-        Ok(out)
+        Ok((args, url, options))
+    }
+
+    /// Sends the request of an operation. A refusal of the service is a text for the model.
+    pub async fn send(
+        &self,
+        client: &reqwest::Client,
+        op: &Operation,
+        args: &Value,
+        limit: Duration,
+    ) -> Result<String, String> {
+        let (_, url, options) = self.prepared(op, args)?;
+        let method = options["method"].as_str().unwrap_or("GET").to_uppercase();
+        let method = reqwest::Method::from_bytes(method.as_bytes()).map_err(|e| e.to_string())?;
+        let mut request = client.request(method, url).timeout(limit);
+        for (k, v) in options["headers"].as_object().into_iter().flatten() {
+            request = request.header(k.as_str(), v.as_str().unwrap_or(""));
+        }
+        if let Some(body) = options["body"].as_str() {
+            request = request.body(body.to_string());
+        }
+        // The address may hold a key.
+        let failed = |e: reqwest::Error| {
+            let e = e.without_url();
+            let cause = std::error::Error::source(&e).map(|c| format!(": {c}"));
+            format!("the request failed: {e}{}", cause.unwrap_or_default())
+        };
+        let mut r = request.send().await.map_err(failed)?;
+        let status = r.status();
+        let mut all = vec![];
+        while let Some(c) = r.chunk().await.map_err(failed)? {
+            if all.len() + c.len() > MAX_ANSWER {
+                return Err("the answer is larger than 20 MB".into());
+            }
+            all.extend_from_slice(&c);
+        }
+        let text = String::from_utf8_lossy(&all);
+        Ok(if status.is_success() {
+            text.into_owned()
+        } else {
+            format!("HTTP {status}\n{text}")
+        })
     }
 }

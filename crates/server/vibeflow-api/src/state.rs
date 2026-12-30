@@ -274,6 +274,12 @@ impl Inner {
         }
         tool_env.e2b_sandbox = cfg.e2b_sandbox_url.as_ref().map(|u| u.trim().into());
         tool_env.aws_api = cfg.aws_endpoint_url.as_ref().map(|u| u.trim().into());
+        // Whoever uses a server must not reach its private network through its browser.
+        let allowed = std::env::var("VIBEFLOW_BROWSER_ALLOW_PRIVATE").ok();
+        tool_env.browsers.allow_private(match allowed.as_deref() {
+            Some(v) => matches!(v.trim(), "1" | "true"),
+            None => cfg.deployment_mode == vibeflow_config::DeploymentMode::Local,
+        });
         tool_env.google_api = cfg.google_api_url.as_ref().map(|u| u.trim().into());
         Ok(Arc::new(Inner {
             tokens,

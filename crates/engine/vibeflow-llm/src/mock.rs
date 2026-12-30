@@ -3,7 +3,8 @@
 //!
 //! Behaviour:
 //! * when tools are offered and the last message is a user message containing `use tool <name>`
-//!   (or `CALL:<name>`), it returns a tool call with `{"input": <rest>}`;
+//!   (or `CALL:<name>`), it returns a tool call with `{"input": <rest>}`, or with <rest>
+//!   when it is a JSON object;
 //! * after a tool result, it answers `Tool result: <content>`;
 //! * a configured `reply` may hold several answers separated by a line `---`: the number of
 //!   previous answers in the conversation chooses the one that is given;
@@ -134,7 +135,10 @@ impl ChatModel for MockChat {
                         resp.tool_calls.push(ToolCall {
                             id: "call_mock_1".into(),
                             name: tool.name.clone(),
-                            arguments: json!({"input": arg}),
+                            arguments: serde_json::from_str(&arg)
+                                .ok()
+                                .filter(serde_json::Value::is_object)
+                                .unwrap_or_else(|| json!({"input": arg})),
                         });
                     }
                 }

@@ -8757,16 +8757,6 @@
      "type": "boolean",
      "optional": true,
      "description": "Remove the arguments whose value is null"
-    },
-    {
-     "label": "Custom Code",
-     "name": "customCode",
-     "type": "code",
-     "codeExample": "const response = await fetch($url, $options);\nconst text = await response.text();\nreturn response.ok ? text : `HTTP ${response.status} ${response.statusText}\\n${text}`;\n",
-     "default": "const response = await fetch($url, $options);\nconst text = await response.text();\nreturn response.ok ? text : `HTTP ${response.status} ${response.statusText}\\n${text}`;\n",
-     "optional": true,
-     "additionalParams": true,
-     "description": "JavaScript that sends the request and returns a text. Variables: $url, $options, $PathParameters, $QueryParameters, $HeaderParameters, $RequestBody, $flow.sessionId, $flow.chatId, $flow.chatflowId, $flow.input, $flow.state, $vars.NAME."
     }
    ]
   },
@@ -15674,7 +15664,7 @@
    "type": "Serena Tool",
    "icon": "",
    "category": "MCP Servers",
-   "description": "Semantic code analysis and editing. Needs uv.",
+   "description": "Analysis and editing of the code by symbols. Built in.",
    "baseClasses": [
     "Tool"
    ],
@@ -15702,42 +15692,11 @@
    "type": "Playwright Tool",
    "icon": "",
    "category": "MCP Servers",
-   "description": "Browser automation. Needs Node.js 18 or later.",
+   "description": "Automation of the integrated browser: the page is visible in the side panel of the ChatBot. Built in.",
    "baseClasses": [
     "Tool"
    ],
    "inputs": [
-    {
-     "label": "Headless",
-     "name": "headless",
-     "type": "boolean",
-     "optional": true,
-     "description": "No visible browser window"
-    },
-    {
-     "label": "Browser",
-     "name": "browser",
-     "type": "options",
-     "optional": true,
-     "options": [
-      {
-       "label": "Chrome",
-       "name": "chrome"
-      },
-      {
-       "label": "Firefox",
-       "name": "firefox"
-      },
-      {
-       "label": "Webkit",
-       "name": "webkit"
-      },
-      {
-       "label": "Msedge",
-       "name": "msedge"
-      }
-     ]
-    },
     {
      "label": "Available Actions",
      "name": "mcpActions",
@@ -15754,25 +15713,11 @@
    "type": "Chrome DevTools Tool",
    "icon": "",
    "category": "MCP Servers",
-   "description": "Inspection, performance, network and console of Chrome. Needs Node.js 20 or later.",
+   "description": "Inspection, performance, network and console of the integrated browser. Built in.",
    "baseClasses": [
     "Tool"
    ],
    "inputs": [
-    {
-     "label": "Headless",
-     "name": "headless",
-     "type": "boolean",
-     "optional": true,
-     "description": "No visible browser window"
-    },
-    {
-     "label": "Isolated",
-     "name": "isolated",
-     "type": "boolean",
-     "optional": true,
-     "description": "Temporary profile, deleted at the end"
-    },
     {
      "label": "Available Actions",
      "name": "mcpActions",

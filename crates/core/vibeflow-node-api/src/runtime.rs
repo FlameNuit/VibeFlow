@@ -68,6 +68,14 @@ pub struct ToolCallContext {
     pub project_dir: Option<PathBuf>,
     pub cancel: CancellationToken,
     pub artifacts: Artifacts,
+    /// Where a tool tells the person what it does: a server started, a list of tasks changed.
+    pub sink: Arc<dyn EventSink>,
+}
+
+impl ToolCallContext {
+    pub fn emit(&self, event: StreamEvent) {
+        self.sink.emit(&self.chat_id, event);
+    }
 }
 
 /// A callable tool exposed to an agent (native tool, custom tool, MCP tool, flow tool…).
@@ -91,6 +99,13 @@ pub struct ToolSelection {
     pub config: Map<String, Value>,
 }
 
+/// Tools that the host adds to those of an agent, with their instructions.
+#[derive(Default)]
+pub struct Companions {
+    pub tools: Vec<Arc<dyn Tool>>,
+    pub instructions: String,
+}
+
 /// Services provided by the host (server) to the nodes.
 #[async_trait]
 pub trait RuntimeServices: Send + Sync {
@@ -98,6 +113,15 @@ pub trait RuntimeServices: Send + Sync {
     async fn credential(&self, credential_id: &str) -> Result<Map<String, Value>, NodeError>;
     /// Instantiates the tools of a selection (an MCP server may yield several tools).
     async fn tools(&self, selection: &ToolSelection) -> Result<Vec<Arc<dyn Tool>>, NodeError>;
+    /// What the host adds to an agent, `chosen` being the tools selected on its node.
+    async fn companions(
+        &self,
+        ctx: &ToolCallContext,
+        chosen: &[String],
+    ) -> Result<Companions, NodeError> {
+        let _ = (ctx, chosen);
+        Ok(Companions::default())
+    }
     /// Queries a document store (`retrieverAgentflow`, agent knowledge).
     async fn retrieve(
         &self,
@@ -210,6 +234,7 @@ impl NodeRunContext {
             project_dir: self.project_dir.clone(),
             cancel: self.cancel.clone(),
             artifacts: Artifacts::default(),
+            sink: self.sink.clone(),
         }
     }
 

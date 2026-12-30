@@ -1,5 +1,6 @@
 //! Process tools: Bash (any shell command) and Git (allow-listed subcommands).
 
+use crate::local_server::{self, Watch};
 use crate::{Base, arg_bool, arg_list, arg_str, arg_u64};
 use async_trait::async_trait;
 use serde_json::{Value, json};
@@ -85,7 +86,6 @@ struct Finished {
     stdout: String,
     stderr: String,
     exit_code: Option<i32>,
-    duration_ms: u128,
     timed_out: bool,
 }
 
@@ -96,7 +96,6 @@ async fn run(
     cancel: &CancellationToken,
 ) -> Result<Finished, NodeError> {
     prepare(&mut cmd);
-    let started = Instant::now();
     let mut child = cmd
         .spawn()
         .map_err(|e| NodeError::Message(format!("Unable to start {label}: {e}")))?;
@@ -141,7 +140,6 @@ async fn run(
         stdout: text_of(&out),
         stderr: text_of(&err),
         exit_code,
-        duration_ms: started.elapsed().as_millis(),
         timed_out,
     })
 }
@@ -156,7 +154,13 @@ struct Background {
     stderr: Buffer,
     /// `None` while running; `Some(code)` once finished.
     status: Arc<Mutex<Option<Option<i32>>>>,
+    pumps: Vec<tokio::task::JoinHandle<()>>,
 }
+
+/// A background command is watched for this time.
+const WATCH: Duration = Duration::from_secs(300);
+/// A server that still answers after this time is there to stay.
+const SETTLED: Duration = Duration::from_secs(4);
 
 static BACKGROUND: LazyLock<Mutex<HashMap<String, Background>>> = LazyLock::new(Mutex::default);
 static NEXT_ID: AtomicU64 = AtomicU64::new(1);
@@ -270,12 +274,14 @@ impl BashTool {
             stdout: Buffer::default(),
             stderr: Buffer::default(),
             status: Arc::default(),
+            pumps: vec![],
         };
+        let mut b = b;
         if let Some(s) = child.stdout.take() {
-            pump(s, b.stdout.clone());
+            b.pumps.push(pump(s, b.stdout.clone()));
         }
         if let Some(s) = child.stderr.take() {
-            pump(s, b.stderr.clone());
+            b.pumps.push(pump(s, b.stderr.clone()));
         }
         let status = b.status.clone();
         tokio::spawn(async move {
@@ -289,7 +295,118 @@ impl BashTool {
             .lock()
             .map_err(|_| NodeError::msg("background registry unavailable"))?
             .insert(id.clone(), b);
-        Ok(json!({"id": id, "running": true, "hint": "Call this tool with action=output or action=kill and this id."}).to_string())
+        Ok(id)
+    }
+
+    /// What a command wrote, and whether it still runs.
+    fn progress(id: &str) -> Option<(String, bool)> {
+        let map = BACKGROUND.lock().ok()?;
+        let b = map.get(id)?;
+        let running = b.status.lock().is_ok_and(|s| s.is_none());
+        Some((text_of(&b.stdout) + "\n" + &text_of(&b.stderr), running))
+    }
+
+    /// Looks for the web servers of a background command during its first minutes.
+    fn watch(&self, id: String, mut watch: Watch, ctx: &ToolCallContext) {
+        let (env, ctx) = (self.0.env.clone(), ctx.clone());
+        tokio::spawn(async move {
+            let started = Instant::now();
+            while started.elapsed() < WATCH {
+                tokio::time::sleep(Duration::from_millis(400)).await;
+                let Some((output, true)) = Self::progress(&id) else {
+                    return;
+                };
+                for (port, url) in watch.look(&output).await {
+                    local_server::tell(&env, &ctx, port, &url);
+                }
+            }
+        });
+    }
+
+    /// Runs a command to its end. A web server never ends: once it answers, it goes on in the
+    /// background and the agent goes on with its work.
+    async fn foreground(
+        &self,
+        cmd: Command,
+        shell: &str,
+        timeout: u64,
+        mut watch: Watch,
+        ctx: &ToolCallContext,
+    ) -> Result<String, NodeError> {
+        let started = Instant::now();
+        let id = self.start_background(cmd, shell, &ctx.session_id)?;
+        let mut server: Option<(Instant, String)> = None;
+        let mut wait = Duration::from_millis(5);
+        let (mut looked, mut timed_out) = (Instant::now(), false);
+        loop {
+            tokio::select! {
+                _ = tokio::time::sleep(wait) => {}
+                _ = ctx.cancel.cancelled() => {
+                    self.end(&id).await;
+                    return Err(NodeError::Aborted);
+                }
+            }
+            wait = (wait * 2).min(Duration::from_millis(100));
+            let running = {
+                let map = BACKGROUND.lock().ok();
+                map.is_some_and(|m| m.get(&id).is_some_and(|b| b.status.lock().is_ok_and(|s| s.is_none())))
+            };
+            if !running {
+                break;
+            }
+            if timeout > 0 && started.elapsed() > Duration::from_millis(timeout) {
+                timed_out = true;
+                break;
+            }
+            if looked.elapsed() > Duration::from_millis(500) {
+                looked = Instant::now();
+                let output = Self::progress(&id).map(|p| p.0).unwrap_or_default();
+                for (port, url) in watch.look(&output).await {
+                    local_server::tell(&self.0.env, ctx, port, &url);
+                    server.get_or_insert((Instant::now(), url));
+                }
+            }
+            // The tests of a project also start servers, but not for long.
+            if let Some((_, url)) = server.as_ref().filter(|s| s.0.elapsed() > SETTLED) {
+                let output = Self::progress(&id).map(|p| p.0).unwrap_or_default();
+                let output = self.0.truncate(output);
+                return Ok(json!({"id": id, "running": true, "url": url, "output": output, "hint": "A web server answers: the command goes on in the background. Read it with action=output, stop it with action=kill and this id."}).to_string());
+            }
+        }
+        let b = {
+            let mut map = BACKGROUND
+                .lock()
+                .map_err(|_| NodeError::msg("background registry unavailable"))?;
+            map.remove(&id)
+        };
+        let Some(b) = b else {
+            return Err(NodeError::msg("the command was lost"));
+        };
+        if timed_out && let Some(pid) = b.pid {
+            kill_tree(pid).await;
+        }
+        // The last lines may still be in the pipes.
+        for p in b.pumps {
+            let _ = tokio::time::timeout(Duration::from_secs(2), p).await;
+        }
+        let code = b.status.lock().ok().and_then(|s| *s).flatten();
+        let mut out = json!({
+            "stdout": self.0.truncate(text_of(&b.stdout)), "stderr": self.0.truncate(text_of(&b.stderr)),
+            "exit_code": code, "duration_ms": started.elapsed().as_millis() as u64,
+        });
+        if timed_out {
+            out["error"] = json!(format!(
+                "Command timed out after {timeout} ms and was killed"
+            ));
+        }
+        Ok(out.to_string())
+    }
+
+    async fn end(&self, id: &str) {
+        let b = BACKGROUND.lock().ok().and_then(|mut m| m.remove(id));
+        if let Some(pid) = b.and_then(|b| b.pid) {
+            kill_tree(pid).await;
+        }
     }
 }
 
@@ -301,7 +418,7 @@ impl Tool for BashTool {
     fn description(&self) -> String {
         let default = pick_shell("auto").unwrap_or_else(|_| "sh".into());
         format!(
-            "Run a shell command in the workspace (default shell here: {default}). Returns stdout, stderr, exit_code and duration_ms. With background=true the command keeps running and an id is returned: read it with action=output, stop it with action=kill."
+            "Run a shell command in the workspace (default shell here: {default}). Returns stdout, stderr, exit_code and duration_ms. With background=true the command keeps running and an id is returned: read it with action=output, stop it with action=kill. Start web servers this way: the person sees them in the integrated browser."
         )
     }
     fn schema(&self) -> Value {
@@ -346,21 +463,34 @@ impl Tool for BashTool {
                     .unwrap_or_else(|| v.to_string()),
             );
         }
+        let watch = Watch::before(&command).await;
         if arg_bool(&args, "background", false) {
-            return self.start_background(cmd, &shell, &ctx.session_id);
+            let id = self.start_background(cmd, &shell, &ctx.session_id)?;
+            // A server needs a moment before it answers: the agent would otherwise test it too early.
+            let patience = Duration::from_secs(if watch.expects() { 15 } else { 3 });
+            let mut watch = watch;
+            let started = Instant::now();
+            let mut url = Value::Null;
+            while url.is_null() && started.elapsed() < patience && !ctx.cancel.is_cancelled() {
+                tokio::time::sleep(Duration::from_millis(150)).await;
+                let Some((output, true)) = Self::progress(&id) else {
+                    break;
+                };
+                for (port, address) in watch.look(&output).await {
+                    local_server::tell(&self.0.env, ctx, port, &address);
+                    url = json!(address);
+                }
+            }
+            self.watch(id.clone(), watch, ctx);
+            let (output, running) = Self::progress(&id).unwrap_or_default();
+            let mut out = json!({"id": id, "running": running, "output": self.0.truncate(output.trim().into()), "hint": "Call this tool with action=output or action=kill and this id."});
+            if !url.is_null() {
+                out["url"] = url;
+            }
+            return Ok(out.to_string());
         }
         let timeout = arg_u64(&args, "timeout_ms").unwrap_or(120_000);
-        let r = run(cmd, &shell, timeout, &ctx.cancel).await?;
-        let mut out = json!({
-            "stdout": self.0.truncate(r.stdout), "stderr": self.0.truncate(r.stderr),
-            "exit_code": r.exit_code, "duration_ms": r.duration_ms as u64,
-        });
-        if r.timed_out {
-            out["error"] = json!(format!(
-                "Command timed out after {timeout} ms and was killed"
-            ));
-        }
-        Ok(out.to_string())
+        self.foreground(cmd, &shell, timeout, watch, ctx).await
     }
 }
 

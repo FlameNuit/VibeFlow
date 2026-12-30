@@ -548,7 +548,7 @@ async fn workspaces_do_not_see_each_other() {
     .await;
     let tool = new(
         "/tools",
-        json!({"name": "my_tool", "description": "d", "color": "#000", "schema": "[]", "func": "return 1"}),
+        json!({"name": "my_tool", "description": "d", "color": "#000", "schema": "[]", "func": "use vibeflow::*;\npub fn run(_: &Input) -> String { \"1\".into() }"}),
     )
     .await;
     let store = new("/document-store/store", json!({"name": "Docs"})).await;

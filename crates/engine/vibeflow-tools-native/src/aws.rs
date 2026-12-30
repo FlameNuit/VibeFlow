@@ -362,6 +362,7 @@ mod tests {
             project_dir: None,
             cancel: Default::default(),
             artifacts: Default::default(),
+            sink: std::sync::Arc::new(vibeflow_node_api::runtime::NullSink),
         };
         t.call(args, &ctx).await.map_err(|e| e.to_string())
     }

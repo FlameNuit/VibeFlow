@@ -1,6 +1,8 @@
 //! MCP servers that run inside the program (`OUTILS_NATIFS_MCP_SKILLS.md` §2.4): Brave Search,
-//! PostgreSQL and Sequential Thinking. Same tools as the original servers, without Node.js.
+//! PostgreSQL, Sequential Thinking, Playwright, Chrome DevTools and Serena. Same tools as the original servers, without Node.js.
 
+use crate::browsing::{self, DEVTOOLS, PLAYWRIGHT};
+use crate::serena::{self, SERENA};
 use crate::{ToolEnv, arg_bool, arg_str, arg_u64, brave, truncate};
 use futures::StreamExt;
 use serde_json::{Map, Value, json};
@@ -38,6 +40,12 @@ pub fn server_catalog(
             max: env.max_output,
         })],
         THINKING => vec![Arc::new(ThinkingTool::default())],
+        PLAYWRIGHT | DEVTOOLS => browsing::tools(node, env),
+        // This server has no secret: the folder chosen on the node comes in its place.
+        SERENA => {
+            let project = secret.get("projectPath").and_then(Value::as_str);
+            serena::tools(project.unwrap_or(""), env)
+        }
         _ => return None,
     })
 }
@@ -72,7 +80,7 @@ pub fn server_tools(
     env: &ToolEnv,
 ) -> Option<Result<Vec<Arc<dyn Tool>>, NodeError>> {
     let all = server_catalog(node, secret, env)?;
-    let server = [BRAVE, POSTGRES, THINKING]
+    let server = [BRAVE, POSTGRES, THINKING, PLAYWRIGHT, DEVTOOLS, SERENA]
         .into_iter()
         .find(|n| *n == node)?
         .trim_end_matches("MCP");
@@ -85,6 +93,14 @@ pub fn server_tools(
             "The MCP server {server} has no action named {a}"
         ))),
     };
+    // The programs replaced in version 2.0 had a few more actions, such as the installation of their
+    // browser: a flow that chose them still works.
+    if [PLAYWRIGHT, DEVTOOLS, SERENA].contains(&node) {
+        let known: Vec<_> = actions.iter().filter_map(|a| action(a).ok()).collect();
+        if !known.is_empty() {
+            return Some(Ok(known));
+        }
+    }
     Some(actions.iter().map(action).collect())
 }
 

@@ -94,6 +94,7 @@ Dynamically choose and utilize tools during runtime, enabling multi-step reasoni
 - `agentMessages` (array): Messages
   - `role` (options), required, values: `system`, `assistant`, `developer`, `user`: Role
   - `content` (string), required: Content
+- `agentToolsBuiltInOpenAI` (multiOptions), values: `web_search_preview`, `code_interpreter`, `image_generation`: OpenAI Built-in Tools
 - `agentTools` (array): Tools
   - `agentSelectedTool` (asyncOptions), required: Tool
   - `agentSelectedToolRequiresHumanInput` (boolean): Require Human Input
@@ -286,6 +287,14 @@ Add notes to the agent flow
 - `chatPerplexity`: Perplexity. Wrapper around Perplexity large language models that use the Chat endpoint
 - `chatCometAPI`: Comet. Wrapper around CometAPI large language models that use the Chat endpoint
 - `chatAlibabaTongyi`: Alibaba Tongyi. Wrapper around Alibaba Tongyi Chat Endpoints
+- `chatCohere`: Cohere. Wrapper around Cohere Chat Endpoints
+- `chatHuggingFace`: HuggingFace. Wrapper around HuggingFace large language models
+- `chatCloudflareWorkersAI`: Cloudflare Workers AI. Wrapper around Cloudflare Workers AI chat models
+- `chatBaiduWenxin`: Baidu Wenxin. Wrapper around BaiduWenxin Chat Endpoints
+- `chatNemoGuardrails`: Nemo Guardrails. Access models through the Nemo Guardrails API
+- `chatIBMWatsonx`: IBM Watsonx. Wrapper around IBM watsonx.ai foundation models
+- `chatGoogleVertexAI`: Google VertexAI. Wrapper around VertexAI large language models that use the Chat endpoint
+- `awsChatBedrock`: AWS Bedrock. Wrapper around AWS Bedrock large language models. Supports built-in, imported, fine-tuned, and provisioned-throughput models.
 
 ## Tools (names accepted by the model or tool inputs)
 
@@ -303,4 +312,31 @@ Add notes to the agent flow
 - `requestsPost`: Requests Post. Execute HTTP POST requests
 - `requestsPut`: Requests Put. Execute HTTP PUT requests
 - `requestsDelete`: Requests Delete. Execute HTTP DELETE requests
+- `openAPIToolkit`: OpenAPI Toolkit. Load OpenAPI specification, and converts each API endpoint to a tool
+- `webBrowser`: Web Browser. Gives agent the ability to visit a website and extract information
+- `codeInterpreterE2B`: Code Interpreter by E2B. Execute code in a sandbox environment
+- `awsDynamoDBKVStorage`: AWS DynamoDB KV Storage. Store and retrieve versioned text values in AWS DynamoDB
+- `awsSNS`: AWS SNS. Publish messages to AWS SNS topics
+- `composio`: Composio. Toolset with over 250+ Apps for building AI-powered applications
+- `gmail`: Gmail. Perform Gmail operations for drafts, messages, labels, and threads
+- `microsoftOutlook`: Microsoft Outlook. Perform Microsoft Outlook operations for calendars, events, and messages
+- `microsoftTeams`: Microsoft Teams. Perform Microsoft Teams operations for channels, chats, and chat messages
+- `googleCalendarTool`: Google Calendar. Perform Google Calendar operations such as managing events, calendars, and checking availability
+- `googleDriveTool`: Google Drive. Perform Google Drive operations such as managing files, folders, sharing, and searching
+- `googleDocsTool`: Google Docs. Perform Google Docs operations such as creating, reading, and updating documents, as well as text manipulation
+- `googleSheetsTool`: Google Sheets. Perform Google Sheets operations such as managing spreadsheets, reading and writing values
+- `jiraTool`: Jira. Perform Jira operations for issues, comments, and users
+- `stripeAgentTool`: StripeAgentTool. Use Stripe Agent function calling for financial transactions
+- `tavilyAPI`: Tavily API. Wrapper around TavilyAPI - A specialized search engine designed for LLMs and AI agents
+- `braveSearchAPI`: BraveSearch API. Wrapper around BraveSearch API - a real-time API to access Brave search results
+- `serper`: Serper. Wrapper around Serper.dev - Google Search API
+- `serpAPI`: Serp API. Wrapper around SerpAPI - a real-time API to access Google search results
+- `searchAPI`: SearchApi. Real-time API for accessing Google Search data
+- `exaSearch`: Exa Search. Wrapper around Exa Search API - search engine fully designed for use by LLMs
+- `googleCustomSearch`: Google Custom Search. Wrapper around Google Custom Search API - a real-time API to access Google search results
+- `searXNG`: SearXNG. Wrapper around SearXNG - a free internet metasearch engine
+- `wolframAlpha`: WolframAlpha. Wrapper around WolframAlpha - a powerful computational knowledge engine
+- `arxiv`: Arxiv. Search and read content from academic papers on Arxiv
+- `webScraperTool`: Web Scraper Tool. Scrapes web pages recursively by following links OR by fetching URLs from the default sitemap.
+- `jsonPathExtractor`: JSON Path Extractor. Extract values from JSON using path expressions
 - `ChatflowTool`: Agentflow Tool. Let the agent call another agentflow

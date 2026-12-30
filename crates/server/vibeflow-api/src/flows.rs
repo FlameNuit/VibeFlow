@@ -110,6 +110,10 @@ pub async fn create(
     check_body(&b)?;
     let name = required(&b, "name")?;
     let mut row = strip_protected(b);
+    if let Some(f) = row.get("folderId") {
+        let folder = crate::folders::check_folder(&s, user.ws(), f).await?;
+        row.insert("folderId".into(), folder);
+    }
     row.entry("flowData")
         .or_insert_with(|| json!("{\"nodes\":[],\"edges\":[]}"));
     row.extend(obj([
@@ -138,6 +142,10 @@ pub async fn update(
     }
     let mut b = strip_protected(b);
     b.remove("type");
+    if let Some(f) = b.get("folderId") {
+        let folder = crate::folders::check_folder(&s, user.ws(), f).await?;
+        b.insert("folderId".into(), folder);
+    }
     if let Some(k) = b
         .get("apikeyid")
         .and_then(Value::as_str)

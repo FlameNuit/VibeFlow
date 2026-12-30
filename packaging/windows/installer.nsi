@@ -1,5 +1,5 @@
 ; VibeFlow installer for Windows 10/11 (x64). Built by scripts/build.ps1:
-;   makensis /DVERSION=0.1.0 /DSTAGE=<folder> /DOUTFILE=<file> installer.nsi
+;   makensis /DVERSION=2.0.0 /DSTAGE=<folder> /DOUTFILE=<file> installer.nsi
 ; It installs for the current user only: no administrator rights are asked.
 
 Unicode true

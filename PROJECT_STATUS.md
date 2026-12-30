@@ -1,17 +1,17 @@
 # État du projet VibeFlow
 
-Mis à jour le 29 décembre 2026. Version 0.1.0, en développement. Paquets de `dist\windows` construits le 29 décembre : ils contiennent tout le travail décrit ici.
+Mis à jour le 30 décembre 2026. Version 2.0.0.
 
-Dépôt : <https://github.com/FlameNuit/VibeFlow>. La release 1.0 (étiquette `v1.0`) publie ces paquets, numérotés 0.1.0.
+Dépôt : <https://github.com/FlameNuit/VibeFlow>. Releases : 1.0 (étiquette `v1.0`, paquets numérotés 0.1.0) et 2.0 (étiquette `v2.0`).
 
 ## En bref
 
 VibeFlow est **utilisable sous Windows 11** pour créer, exécuter et publier des agentflows. Il **n'est pas encore à parité complète** avec
-Flowise 3.1.4 : le suivi compte 385 exigences.
+Flowise 3.1.4 : le suivi compte 391 exigences.
 
 | État | Nombre |
 |---|---|
-| Validée (test automatisé ou vérification dans l'application) | 212 |
+| Validée (test automatisé ou vérification dans l'application) | 218 |
 | Implémentée, sans test dédié | 74 |
 | Partiellement implémentée | 22 |
 | Non commencée (aucune de priorité P0) | 45 |
@@ -21,6 +21,8 @@ Le détail est dans [IMPLEMENTATION_TRACKER.md](IMPLEMENTATION_TRACKER.md), les 
 
 ## Ce qui fonctionne
 
+- **Nouveau dans la 2.0** : outils personnalisés en Rust compilés en WebAssembly (VF-ADR-54), navigateur intégré (VF-ADR-55), explorateur de fichiers avec aperçus Markdown,
+  PDF, Word et PowerPoint (VF-ADR-56), Task List (VF-ADR-57), dossiers de workflows et onglets du ChatBot (VF-ADR-58).
 - Éditeur de graphe, 15 types de nœuds d'agentflow, validation, exécution tracée, validation humaine, boucles, itérations, sous-flows.
 - Outils des agents : 39 natifs, dont Gmail (24 actions, VF-ADR-39), Outlook (20) et Teams (29, VF-ADR-40), Google Agenda (13), Drive (14), Docs (9) et Sheets (10, VF-ADR-41), Jira (17) et Stripe (20, VF-ADR-42), OpenAPI Toolkit (VF-ADR-44), Web Browser (VF-ADR-45), Code Interpreter (E2B, VF-ADR-46), Composio (VF-ADR-47), et 12 de recherche et de lecture du web (essayés avec de faux services locaux seulement).
 - Modèles : 29 modèles de chat et 16 embeddings. Les 8 modèles et 12 embeddings ajoutés le 22 décembre (AWS Bedrock, Vertex AI, Watsonx, Cohere, HuggingFace…) sont essayés avec de faux services locaux seulement (VF-ADR-37, TD-LLM-01).
@@ -56,7 +58,7 @@ Le détail est dans [IMPLEMENTATION_TRACKER.md](IMPLEMENTATION_TRACKER.md), les 
 - Follow-up Prompts : questions de relance après chaque réponse, 7 fournisseurs, réglage dans la configuration, puces dans le chat du canevas et le ChatBot (VF-ADR-32).
 - Traceurs et métriques : 7 services de traces par agentflow (Configuration → Analytics), LangSmith global par variables, Prometheus et OpenTelemetry (VF-ADR-31) ; formats vérifiés contre des serveurs locaux seulement.
 - Images jointes dans le ChatBot, le chat de test, le chat public et l'API, envoyées aux modèles dont « Allow Image Uploads » est activé.
-- Outils natifs, outils JavaScript, skills, serveurs MCP utilisés et publiés, dont Slack, Brave Search, PostgreSQL et Sequential Thinking (outils intégrés) et GitHub, Browserless, Pipedream et Teradata (serveurs hébergés). Vrais services non appelés.
+- Outils natifs, outils personnalisés en Rust, skills, serveurs MCP utilisés et publiés, dont Slack, Brave Search, PostgreSQL et Sequential Thinking (outils intégrés) et GitHub, Browserless, Pipedream et Teradata (serveurs hébergés). Vrais services non appelés.
 - Templates, notes, import et export, journal des connexions, journaux.
 - Trois modes : application de bureau, serveur local (`http://127.0.0.1:3011`), serveur web.
 

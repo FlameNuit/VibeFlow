@@ -25,6 +25,7 @@ mod messages;
 mod models;
 mod observe;
 mod openapi;
+mod panel;
 mod queue;
 pub mod runs;
 mod servers;
@@ -1340,7 +1341,7 @@ async fn parallel_registrations_create_one_organization() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn custom_tool_and_custom_function_run_javascript() {
+async fn custom_tool_in_rust_and_custom_function() {
     let a = App::new().await;
     a.ok(
         Method::POST,
@@ -1348,7 +1349,7 @@ async fn custom_tool_and_custom_function_run_javascript() {
         json!({"name": "SUFFIX", "value": "!", "type": "static"}),
     )
     .await;
-    let t = json!({"name": "shout", "description": "Writes in capitals", "schema": "[{\"property\":\"text\",\"type\":\"string\",\"description\":\"Text\",\"required\":true}]", "func": "return $text.toUpperCase() + $vars.SUFFIX"});
+    let t = json!({"name": "shout", "description": "Writes in capitals", "schema": "[{\"property\":\"text\",\"type\":\"string\",\"description\":\"Text\",\"required\":true}]", "func": "use vibeflow::*;\npub fn run(input: &Input) -> Result<String> { Ok(input.text(\"text\").to_uppercase() + &input.var(\"SUFFIX\")?) }"});
     let tool = a.ok(Method::POST, "/tools", t).await["id"]
         .as_str()
         .unwrap()

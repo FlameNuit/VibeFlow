@@ -7,9 +7,12 @@ use crate::chat::{
     Answer, Approval, AskBar, FollowUps, Msg, StartForm, accepted_types, follow_up_list, is_image,
     pending_file, picture, refusal,
 };
+use super::side::{Panel, Side, side_buttons};
 use crate::dom;
+use crate::folders::FlowPicker;
+use crate::tasks::TaskList;
 use crate::ui::{
-    Combo, Dialog, Field, Keep, Loader, Opt, Select, Text, confirm, copy_button, icon, loading, s,
+    Dialog, Field, Keep, Loader, Opt, Select, Text, confirm, copy_button, icon, loading, s,
     status_chip, toasts,
 };
 use crate::voice::{Voice, speak_button};
@@ -17,6 +20,7 @@ use leptos::prelude::*;
 use leptos_router::hooks::{use_navigate, use_params_map};
 use serde_json::{Map, Value, json};
 use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
 
 /// Message of the session; an answer in progress changes through its signals.
 #[derive(Clone)]
@@ -82,11 +86,22 @@ pub fn ChatBot() -> impl IntoView {
             api::enc(&space.get())
         )
     });
-    let (creating, managing, monitor) = (
-        RwSignal::new(false),
-        RwSignal::new(false),
-        RwSignal::new(dom::store_get("chatbot.monitor").as_deref() == Some("1")),
-    );
+    let (creating, managing) = (RwSignal::new(false), RwSignal::new(false));
+    let panel = Panel::new();
+    let tabs = Tabs::new(current, panel);
+    // The list also shows what runs: it follows the tabs.
+    let running_tabs = Memo::new(move |_| {
+        let mut all: Vec<String> = tabs.known.with(|k| k.iter().filter(|(_, v)| v.1).map(|(i, _)| i.clone()).collect());
+        all.sort();
+        all
+    });
+    Effect::new(move |before: Option<Vec<String>>| {
+        let now = running_tabs.get();
+        if before.is_some_and(|b| b != now) {
+            sessions.reload();
+        }
+        now
+    });
     let renaming = RwSignal::new(None::<(String, String)>);
 
     let create = move |body: Value, first: String, files: Vec<web_sys::File>| {
@@ -115,8 +130,8 @@ pub fn ChatBot() -> impl IntoView {
                     match api::delete(&format!("/chatbot/sessions/{id}")).await {
                         Ok(_) => {
                             dom::store_set(&format!("chatbot.draft.{id}"), "");
-                            if current.get_untracked() == id {
-                                go("");
+                            if let Some(next) = tabs.close(&id) {
+                                go(&next);
                             }
                             sessions.reload();
                         }
@@ -157,6 +172,8 @@ pub fn ChatBot() -> impl IntoView {
                     if rows.is_empty() { view! { <p class="muted small" style="padding:10px">"No sessions yet"</p> }.into_any() } else { rows.into_iter().map(entry).collect_view().into_any() }
                 })}</div>
             </div>
+            <div class="work">
+            <TabBar tabs=tabs on_open=move |id: String| go(&id)/>
             {move || {
                 let id = current.get();
                 if id.is_empty() {
@@ -164,10 +181,11 @@ pub fn ChatBot() -> impl IntoView {
                         create(json!({"defaultAgentflowId": flow, "projectSpaceId": Some(space.get_untracked()).filter(|p| !p.is_empty())}), text, files);
                     }/> }.into_any()
                 } else {
-                    view! { <Conversation id=id flows=flows sessions=sessions monitor=monitor/> }.into_any()
+                    view! { <Conversation id=id flows=flows sessions=sessions panel=panel tabs=tabs/> }.into_any()
                 }
             }}
-            <Show when=move || monitor.get() && !current.with(String::is_empty)><Monitoring session=current/></Show>
+            </div>
+            <Show when=move || !panel.view.with(String::is_empty) && !current.with(String::is_empty)><Side session=current panel=panel/></Show>
         </div>
         <Show when=move || creating.get()><NewSession flows=flows spaces=spaces space=space.get_untracked() on_close=move |()| creating.set(false) on_create=move |body| create(body, String::new(), vec![])/></Show>
         <Show when=move || managing.get()><Workspaces list=spaces on_close=move |()| managing.set(false)/></Show>
@@ -186,14 +204,155 @@ pub fn ChatBot() -> impl IntoView {
     }
 }
 
-fn flow_options(flows: Loader) -> Signal<Vec<Opt>> {
-    Signal::derive(move || {
-        flows
-            .rows()
+// ------------------------------------------------------------------ instances
+
+const TABS: &str = "chatbot.tabs";
+const MAX_TABS: usize = 20;
+
+/// Conversations opened side by side. Only the visible one is in the page: the others go on in the
+/// server, and are followed again when their tab is chosen.
+#[derive(Clone, Copy)]
+struct Tabs {
+    current: Memo<String>,
+    open: RwSignal<Vec<String>>,
+    /// Title of each one, and whether a workflow runs in it.
+    known: RwSignal<HashMap<String, (String, bool)>>,
+    /// Finished while another tab was visible.
+    done: RwSignal<HashSet<String>>,
+    panel: Panel,
+}
+
+impl Tabs {
+    fn new(current: Memo<String>, panel: Panel) -> Self {
+        let kept = dom::store_get(TABS).unwrap_or_default();
+        let kept = kept.split(',').filter(|i| !i.is_empty()).map(str::to_string);
+        let t = Self {
+            current,
+            open: RwSignal::new(kept.collect()),
+            known: RwSignal::default(),
+            done: RwSignal::default(),
+            panel,
+        };
+        Effect::new(move |_| {
+            let id = current.get();
+            t.done.update(|d| {
+                d.remove(&id);
+            });
+            if !id.is_empty() && !t.open.with_untracked(|o| o.contains(&id)) {
+                t.open.update(|o| {
+                    o.push(id);
+                    if o.len() > MAX_TABS {
+                        o.remove(0);
+                    }
+                });
+                t.refresh();
+            }
+        });
+        Effect::new(move |_| t.open.with(|o| dom::store_set(TABS, &o.join(","))));
+        api::spawn(async move {
+            while !t.open.is_disposed() {
+                t.look().await;
+                dom::sleep(4000).await;
+            }
+        });
+        t
+    }
+
+    fn refresh(self) {
+        api::spawn(async move { self.look().await });
+    }
+
+    async fn look(self) {
+        let ids = self.open.try_get_untracked().unwrap_or_default();
+        if ids.is_empty() {
+            return;
+        }
+        let path = format!("/chatbot/sessions?limit=100&ids={}", ids.join(","));
+        let Ok(v) = api::get(&path).await else { return };
+        if self.open.is_disposed() {
+            return;
+        }
+        let rows = v["data"].as_array().cloned().unwrap_or_default();
+        let new: HashMap<String, (String, bool)> = rows
             .iter()
-            .map(|f| Opt::new(s(f, "id"), s(f, "name")))
-            .collect()
-    })
+            .map(|r| (s(r, "id"), (s(r, "title"), r["activeExecutionId"].is_string())))
+            .collect();
+        let now = self.current.get_untracked();
+        // A server that was ready only after the end of the answer.
+        if let Some(r) = rows.iter().find(|r| s(r, "id") == now) {
+            show_page(self.panel, &now, &s(&r["localServer"], "id"), &r["localServer"]);
+        }
+        let ended: Vec<String> = self.known.with_untracked(|old| {
+            let ran = |i: &String| old.get(i).is_some_and(|o| o.1);
+            let ends = |(i, n): (&String, &(String, bool))| (!n.1 && ran(i) && *i != now).then(|| i.clone());
+            new.iter().filter_map(ends).collect()
+        });
+        if !ended.is_empty() {
+            self.done.update(|d| d.extend(ended));
+        }
+        // Deleted from another window. One opened during the request is not in the answer.
+        let gone = |i: &String| ids.contains(i) && !new.contains_key(i) && *i != now;
+        if self.open.with_untracked(|o| o.iter().any(gone)) {
+            self.open.update(|o| o.retain(|i| !gone(i)));
+        }
+        if self.known.with_untracked(|k| *k != new) {
+            self.known.set(new);
+        }
+    }
+
+    /// Closes a tab; gives the one to show when it was visible, empty for the first page.
+    fn close(self, id: &str) -> Option<String> {
+        let at = self.open.with_untracked(|o| o.iter().position(|x| x == id));
+        self.open.update(|o| o.retain(|x| x != id));
+        let left = self.open.get_untracked();
+        (self.current.get_untracked() == id).then(|| {
+            let i = at.unwrap_or(0).min(left.len().saturating_sub(1));
+            left.get(i).cloned().unwrap_or_default()
+        })
+    }
+}
+
+/// Opens the integrated browser for a page of the conversation, once for each one.
+fn show_page(panel: Panel, session: &str, key: &str, data: &Value) {
+    if !data.is_object() {
+        return;
+    }
+    let url = s(data, "url");
+    if SHOWN.with(|x| x.borrow_mut().insert(format!("{session} {key}"))) {
+        if !url.is_empty() {
+            panel.ask.set(Some((session.into(), url)));
+        }
+        if !dom::is_narrow() {
+            panel.show("browser");
+        }
+    }
+}
+
+#[component]
+fn TabBar(tabs: Tabs, #[prop(into)] on_open: Callback<String>) -> impl IntoView {
+    let tab = move |id: String| {
+        let id = StoredValue::new(id);
+        let known = move || tabs.known.with(|k| id.with_value(|i| k.get(i).cloned())).unwrap_or_default();
+        let on = move || tabs.current.with(|c| id.with_value(|i| i == c));
+        let done = move || tabs.done.with(|d| id.with_value(|i| d.contains(i)));
+        let title = move || Some(known().0).filter(|t| !t.is_empty()).unwrap_or_else(|| "…".into());
+        let close = move || if let Some(n) = tabs.close(&id.get_value()) { on_open.run(n) };
+        view! {
+            <div class="tab" class:on=on on:auxclick=move |e| if e.button() == 1 { e.prevent_default(); close(); }>
+                <button role="tab" aria-selected=move || on().to_string() title=title on:click=move |_| on_open.run(id.get_value())>
+                    {move || if known().1 { Some(view! { <span class="spin sm" role="img" aria-label="Running"></span> }.into_any()) } else if done() { Some(view! { <span class="fin" role="img" aria-label="Finished" title="Finished"></span> }.into_any()) } else { None }}
+                    <span class="ellipsis">{title}</span></button>
+                <button class="ib sm" title="Close the tab" aria-label="Close the tab" on:click=move |_| close()>{icon("x")}</button>
+            </div>
+        }
+    };
+    let home = move || tabs.current.with(String::is_empty);
+    view! {
+        <div class="ctabs" role="tablist" aria-label="ChatBot instances">
+            <For each=move || tabs.open.get() key=|i| i.clone() children=tab/>
+            <button class="ib" class:on=home hidden=denied("chatbot:use") title="New instance" aria-label="New instance" on:click=move |_| on_open.run(String::new())>{icon("plus")}</button>
+        </div>
+    }
 }
 
 /// Workflow proposed for a new session.
@@ -213,6 +372,10 @@ thread_local! {
     /// Files of the first message, for the conversation that is about to open. They live outside of
     /// the page, which is built again when the address changes.
     static GIVEN: RefCell<Vec<web_sys::File>> = const { RefCell::new(vec![]) };
+    /// Files of the messages being written, by session.
+    static HELD: RefCell<HashMap<String, Vec<Value>>> = RefCell::default();
+    /// Events that already opened the side panel: the server sends them again to a page that joins.
+    static SHOWN: RefCell<HashSet<String>> = RefCell::default();
 }
 
 fn chosen_flow(flows: Loader, flow: RwSignal<String>) -> Memo<Value> {
@@ -309,7 +472,7 @@ fn Welcome(flows: Loader, #[prop(into)] on_start: Callback<First>) -> impl IntoV
             {move || flows.state().unwrap_or_else(|| if flows.rows().is_empty() {
                 view! { <p class="muted">"No workflow is available yet. "<a href="/v2/agentcanvas">"Create an agentflow"</a></p> }.into_any()
             } else {
-                view! { <div style="width:min(360px,100%)"><Select value=flow options=flow_options(flows) label="Workflow" on_change=move |v| flow.set(v)/></div> }.into_any()
+                view! { <div style="width:min(360px,100%)"><FlowPicker value=flow flows=flows on_change=move |v| flow.set(v)/></div> }.into_any()
             })}
         </div>
         <div class="in" hidden=denied("chatbot:use")>
@@ -357,7 +520,7 @@ fn NewSession(
         <Dialog title="New Session" on_close=on_close footer=move || view! { <button class="btn text" on:click=move |_| on_close.run(())>"Cancel"</button><button class="btn primary" disabled=move || flow.with(String::is_empty) on:click=move |_| create()>"Create"</button> }>
             <Field label="Name" help="Empty: the first question gives the name."><Text value=name/></Field>
             <Field label="Workspace" help="Folder where the file and shell tools of the agent work."><Select value=space options=options label="Workspace" on_change=move |v| space.set(v)/></Field>
-            <Field label="Workflow" required=true><Combo value=flow options=flow_options(flows) on_select=move |v: String| flow.set(v)/></Field>
+            <Field label="Workflow" required=true><FlowPicker value=flow flows=flows on_change=move |v: String| flow.set(v)/></Field>
         </Dialog>
     }
 }
@@ -414,7 +577,8 @@ fn Conversation(
     id: String,
     flows: Loader,
     sessions: Loader,
-    monitor: RwSignal<bool>,
+    panel: Panel,
+    tabs: Tabs,
 ) -> impl IntoView {
     let t = toasts();
     let id = StoredValue::new(id);
@@ -426,7 +590,13 @@ fn Conversation(
     let failed = RwSignal::new(None::<String>);
     let flow = RwSignal::new(String::new());
     let active = RwSignal::new(None::<String>);
-    let files = RwSignal::new(Vec::<Value>::new());
+    // Files sent and not yet asked about: they stay when another tab is shown.
+    let files = RwSignal::new(id.with_value(|i| HELD.with(|h| h.borrow_mut().remove(i))).unwrap_or_default());
+    Effect::new(move |_| {
+        let l = files.get();
+        id.with_value(|i| HELD.with(|h| h.borrow_mut().insert(i.clone(), l)));
+    });
+    let tasks = RwSignal::new(Value::Null);
     // Version shown for each question, the last one by default.
     let versions = RwSignal::new(std::collections::HashMap::<String, usize>::new());
     // Branch shown; empty asks the server for the one of the last message.
@@ -510,6 +680,7 @@ fn Conversation(
             v.remove(&parent);
         });
         active.set(Some(exec.clone()));
+        tabs.refresh();
         let Some(a) = Abort::new() else { return };
         abort.set_value(Some(a.clone()));
         bottom();
@@ -537,6 +708,15 @@ fn Conversation(
                         }
                         live.status.set(st);
                     } else {
+                        match event {
+                            "taskList" => tasks.set(data.clone()),
+                            "localServer" | "browser" => {
+                                let key = if event == "browser" { exec.clone() } else { s(data, "id") };
+                                id.with_value(|i| show_page(panel, i, &key, data));
+                            }
+                            "usedTools" | "calledTools" | "agentFlowExecutedData" => panel.tick.update(|t| *t = t.wrapping_add(1)),
+                            _ => {}
+                        }
                         Msg::apply(live.meta, live.text, event, data);
                     }
                     if let Some(l) = list.get_untracked() {
@@ -560,8 +740,10 @@ fn Conversation(
             // The stored answer replaces the one built from the stream.
             active.set(None);
             abort.set_value(None);
+            panel.tick.try_update(|t| *t = t.wrapping_add(1));
             reload().await;
             sessions.reload();
+            tabs.refresh();
         });
     };
     let send_body = move |mut body: Value| {
@@ -692,6 +874,7 @@ fn Conversation(
             Ok(v) if !session.is_disposed() => {
                 flow.set(s(&v, "defaultAgentflowId"));
                 let exec = s(&v, "activeExecutionId");
+                tasks.set(v["tasks"].clone());
                 session.set(v);
                 reload().await;
                 if turns.is_disposed() {
@@ -921,6 +1104,17 @@ fn Conversation(
             .filter(|m| m.user)
             .collect::<Vec<_>>()
     };
+    let resume = move |()| send_body(json!({"text": "Continue the work: resume the task list at the first task that is not completed."}));
+    let clear = move |()| {
+        api::spawn(async move {
+            match api::patch(&format!("/chatbot/sessions/{}", id.get_value()), json!({"tasks": null})).await {
+                Ok(_) => {
+                    tasks.try_set(Value::Null);
+                }
+                Err(e) => t.error(e),
+            }
+        });
+    };
     let submit_form = move |v: Map<String, Value>| send_body(json!({"text": "", "formInputs": v}));
     let scrolled = move |_| {
         if let Some(l) = list.get_untracked()
@@ -932,8 +1126,8 @@ fn Conversation(
     view! {
         <div class="center" style="position:relative" on:dragover=|e| e.prevent_default() on:drop=move |e| { e.prevent_default(); attach(dom::transferred_files(e.data_transfer())); }>
             <div class="cbar"><h3 class="grow ellipsis">{move || { let i = id.get_value(); sessions.rows().iter().find(|r| r["id"] == i.as_str()).map(|r| s(r, "title")).unwrap_or_else(|| session.with(|v| s(v, "title"))) }}</h3>
-                <div style="width:230px"><Select value=flow options=flow_options(flows) label="Workflow" on_change=change_flow/></div>
-                <button class="ib" class:on=move || monitor.get() title="Monitoring" aria-label="Monitoring" on:click=move |_| { monitor.update(|m| *m = !*m); dom::store_set("chatbot.monitor", if monitor.get_untracked() { "1" } else { "" }); }>{icon("gauge")}</button></div>
+                <div style="width:230px"><FlowPicker value=flow flows=flows on_change=change_flow/></div>
+                {side_buttons(panel)}</div>
             {move || failed.get().map(|e| view! { <div class="alert bad" style="margin:16px">{e}</div> })}
             <div class="msgs" node_ref=list on:scroll=scrolled>
                 <div class="in col" style="gap:16px">
@@ -941,6 +1135,7 @@ fn Conversation(
                     <Show when=move || more.get()><button class="btn text sm" on:click=older>"Load older messages"</button></Show>
                     <For each=questions key=|m| format!("{}{}", m.id, m.row["branches"]) children=move |m| { let k = m.id.clone(); view! { {question(m)}{answers(k)} } }/>
                     {move || form().map(|(title, description, fields)| view! { <StartForm title=title description=description fields=fields on_submit=submit_form/> })}
+                    <TaskList list=tasks busy=Signal::derive(move || active.with(Option::is_some)) on_resume=resume on_clear=clear/>
                 </div>
             </div>
             <Show when=move || below.get()><button class="btn primary sm jump" on:click=move |_| { below.set(false); bottom(); }>"↓ New messages"</button></Show>
@@ -960,7 +1155,7 @@ fn Conversation(
 // ------------------------------------------------------------------ monitoring
 
 #[component]
-fn Monitoring(session: Memo<String>) -> impl IntoView {
+pub fn Monitoring(session: Memo<String>) -> impl IntoView {
     let data = RwSignal::new(None::<Value>);
     // Stops with the panel: the signal is then disposed.
     Effect::new(move |_| {
@@ -984,7 +1179,7 @@ fn Monitoring(session: Memo<String>) -> impl IntoView {
     });
     let meter = |label: &'static str, percent: f64, text: String| view! { <div><div class="row between"><b>{label}</b><span class="small">{text}</span></div><div class="meter"><i style=format!("width:{:.0}%", percent.clamp(0.0, 100.0))></i></div></div> };
     view! {
-        <aside class="mon" aria-label="Monitoring"><h3>"Monitoring"</h3>
+        <div class="mon">
             {move || match data.get() {
                 None => loading().into_any(),
                 Some(d) => {
@@ -1008,6 +1203,6 @@ fn Monitoring(session: Memo<String>) -> impl IntoView {
                     }.into_any()
                 }
             }}
-        </aside>
+        </div>
     }
 }

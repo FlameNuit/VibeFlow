@@ -2,6 +2,7 @@
 
 use crate::auth::User;
 use crate::browser::{self, WEB_BROWSER};
+use crate::custom_tools;
 use crate::crud::{Qs, deleted, list, owned, paging, required, strip_protected};
 use crate::error::{ApiError, ApiResult};
 use crate::predict::workspace_variables;
@@ -533,14 +534,14 @@ pub async fn tools_list(State(s): State<AppState>, user: User, Params(q): Qs) ->
             .eq("workspaceId", user.ws())
             .order("updatedDate", true),
         paging(&q)?,
-        Value::Object,
+        custom_tools::out,
     )
     .await
 }
 
 pub async fn tool_get(State(s): State<AppState>, user: User, Path(id): Path<String>) -> ApiResult {
     user.need("tools:view")?;
-    Ok(Json(Value::Object(
+    Ok(Json(custom_tools::out(
         owned(&s, &schema::TOOL, &user, &id, "Tool").await?,
     )))
 }
@@ -554,13 +555,16 @@ pub async fn tool_create(
     let (name, description) = (required(&b, "name")?, required(&b, "description")?);
     check_tool(&b)?;
     let mut row = strip_protected(b);
+    custom_tools::prepare(&mut row, None).await?;
     row.entry("color").or_insert_with(|| json!("#4f7cff"));
     row.extend(obj([
         ("name", json!(name)),
         ("description", json!(description)),
         ("workspaceId", json!(user.ws())),
     ]));
-    Ok(Json(Value::Object(s.db.insert(&schema::TOOL, row).await?)))
+    Ok(Json(custom_tools::out(
+        s.db.insert(&schema::TOOL, row).await?,
+    )))
 }
 
 pub async fn tool_update(
@@ -570,16 +574,21 @@ pub async fn tool_update(
     Json(b): Json<Map<String, Value>>,
 ) -> ApiResult {
     user.need("tools:create,tools:update")?;
-    owned(&s, &schema::TOOL, &user, &id, "Tool").await?;
+    let before = owned(&s, &schema::TOOL, &user, &id, "Tool").await?;
     check_tool(&b)?;
     for k in ["name", "description"] {
         if b.contains_key(k) {
             required(&b, k)?;
         }
     }
-    Ok(Json(json!(
-        s.db.update(&schema::TOOL, &id, strip_protected(b)).await?
-    )))
+    let mut row = strip_protected(b);
+    custom_tools::prepare(&mut row, Some(&before)).await?;
+    Ok(Json(
+        match s.db.update(&schema::TOOL, &id, row).await? {
+            Some(row) => custom_tools::out(row),
+            None => Value::Null,
+        },
+    ))
 }
 
 pub async fn tool_delete(

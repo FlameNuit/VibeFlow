@@ -1,8 +1,8 @@
 {
-  "name": "todays_date_time",
-  "description": "Useful to get todays day, date and time.",
-  "color": "linear-gradient(rgb(117,118,129), rgb(230,10,250))",
-  "iconSrc": "",
-  "schema": "[]",
-  "func": "const timeZone = 'Australia/Sydney';\nconst options = {\n    timeZone: timeZone,\n    year: 'numeric',\n    month: 'long',\n    day: 'numeric',\n    weekday: 'long',\n    hour: '2-digit',\n    minute: '2-digit',\n    second: '2-digit',\n    hour12: true\n};\nconst today = new Date();\nconst formattedDate = today.toLocaleString('en-GB', options);\nconst result = {\n    \"formattedDate\": formattedDate,\n    \"timezone\": timeZone\n};\nreturn JSON.stringify(result);\n"
+    "name": "todays_date_time",
+    "description": "Useful to get todays day, date and time.",
+    "color": "linear-gradient(rgb(117,118,129), rgb(230,10,250))",
+    "iconSrc": "",
+    "schema": "[]",
+    "func": "use vibeflow::*;\n\n/// The variable TIME_ZONE, such as Africa/Douala, is optional.\npub fn run(input: &Input) -> Result<Json> {\n    let zone = input.var(\"TIME_ZONE\").unwrap_or(\"UTC\".into());\n    Ok(json!({\n        \"formattedDate\": local_time(&zone, \"%A %-d %B %Y at %I:%M:%S %p\")?,\n        \"iso\": local_time(&zone, \"%Y-%m-%dT%H:%M:%S%:z\")?,\n        \"timezone\": zone,\n    }))\n}\n"
 }

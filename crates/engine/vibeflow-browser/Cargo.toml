@@ -1,0 +1,23 @@
+[package]
+name = "vibeflow-browser"
+description = "Browser integrated in VibeFlow: pages seen by the person and driven by the agents"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+base64.workspace = true
+futures.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+tokio.workspace = true
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect", "handshake"] }
+tracing.workspace = true
+url = "2"
+
+[dev-dependencies]
+axum.workspace = true
+
+[lints]
+workspace = true

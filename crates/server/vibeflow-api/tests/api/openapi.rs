@@ -104,7 +104,7 @@ async fn openapi_operations_in_agents_and_tool_nodes() {
         "{r}"
     );
 
-    // Tool node: arguments, refusal of the service, own code.
+    // Tool node: arguments, refusal of the service, body.
     let c = config(&url, json!(["getEvent"]), json!({}));
     let args = [("PathParameters", "{\"id\": \"{{question}}\"}")];
     let r = ask(&a, tool("openAPIToolkit", c.clone(), &args), "a/b").await;
@@ -120,11 +120,14 @@ async fn openapi_operations_in_agents_and_tool_nodes() {
         r.contains("HTTP 404 Not Found") && r.contains("unknown event"),
         "{r}"
     );
-    let code = "return [$options.method, $url.split('/').pop(), $PathParameters.id, $RequestBody.name, $flow.input, $vars.key].join('|')";
-    let c = config(&url, json!(["createEvent"]), json!({"customCode": code}));
+    // The JavaScript of a flow of the first version is not run.
+    let old = json!({"customCode": "return 'from JavaScript'"});
+    let c = config(&url, json!(["createEvent"]), old);
     let args = [("RequestBody", "{\"name\": \"Fair\"}")];
     let r = ask(&a, tool("openAPIToolkit", c, &args), "hello").await;
-    assert!(r.contains("POST|events||Fair|hello|k\\\"1"), "{r}");
+    assert!(!r.contains("from JavaScript"), "{r}");
+    let sent = last();
+    assert!(sent.starts_with("POST /v1/events ") && sent.contains(r#"{"name":"Fair"}"#), "{sent}");
 
     // Without a choice, a Tool node would also delete.
     let before = seen.lock().unwrap().len();
@@ -167,7 +170,7 @@ async fn a_question_stays_a_text_in_the_body_of_an_http_node() {
 #[tokio::test]
 async fn custom_tools_know_the_question_and_the_state() {
     let a = App::new().await;
-    let t = json!({"name": "who", "description": "d", "schema": "[]", "func": "return `${$flow.input}/${$flow.state.city}`"});
+    let t = json!({"name": "who", "description": "d", "schema": "[]", "func": "use vibeflow::*;\npub fn run(input: &Input) -> String {\n    format!(\"{}/{}\", input.flow()[\"input\"].text(), input.flow().at(\"state.city\").text())\n}"});
     let id = a.ok(Method::POST, "/tools", t).await["id"].clone();
     let mut flow = tool(
         &format!("customTool:{}", id.as_str().unwrap()),

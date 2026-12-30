@@ -13,9 +13,10 @@ use vibeflow_core::enums::ExecutionState;
 use vibeflow_db::{Cond, Query, json_col, schema, str_col};
 use vibeflow_engine::{ExecutedData, ExecutionStore};
 use vibeflow_node_api::runtime::{
-    CancellationToken, NullSink, RuntimeServices, Tool, ToolCallContext, ToolSelection,
+    CancellationToken, Companions, NullSink, RuntimeServices, Tool, ToolCallContext, ToolSelection,
 };
 use vibeflow_node_api::{Document, NodeError};
+use vibeflow_tool_runtime::RunError;
 use vibeflow_tools_native::{COMPOSIO, OPENAPI, OpenApiToolkit};
 
 /// Nested flow calls allowed below a prediction.
@@ -167,6 +168,14 @@ pub async fn chat_model(
 
 #[async_trait]
 impl RuntimeServices for HostServices {
+    async fn companions(
+        &self,
+        ctx: &ToolCallContext,
+        chosen: &[String],
+    ) -> Result<Companions, NodeError> {
+        crate::companions::of(&self.state, &self.workspace_id, ctx, chosen).await
+    }
+
     async fn credential(&self, id: &str) -> Result<Map<String, Value>, NodeError> {
         credential_data(&self.state, &self.workspace_id, id).await
     }
@@ -206,11 +215,7 @@ impl RuntimeServices for HostServices {
             .node(&sel.name)
             .is_some_and(|n| n.category == crate::mcp::CATEGORY)
         {
-            let root = self
-                .project_dir
-                .clone()
-                .unwrap_or_else(|| self.state.tool_env.default_root.clone());
-            return crate::mcp::agent_tools(&self.state, &self.workspace_id, sel, &root).await;
+            return crate::mcp::agent_tools(&self.state, &self.workspace_id, sel).await;
         }
         if sel.name == OPENAPI {
             let kit = OpenApiToolkit::new(&sel.config).await.map_err(msg)?;
@@ -430,23 +435,39 @@ impl HostServices {
             .map_err(msg)
     }
 
-    /// Runs the code of a tool, which also knows the flow and the variables of the workspace.
-    async fn run_tool_code(
+    /// Runs a custom tool, which also knows the flow and the variables of the workspace.
+    async fn run_custom_tool(
         &self,
-        code: &str,
-        mut sandbox: Map<String, Value>,
+        row: &Map<String, Value>,
+        args: Map<String, Value>,
         ctx: &ToolCallContext,
     ) -> Result<String, NodeError> {
+        let wasm = crate::custom_tools::wasm(&self.state, row)
+            .await
+            .map_err(NodeError::Message)?;
         let vars = workspace_variables(&self.state, &self.workspace_id)
             .await
             .map_err(msg)?;
-        sandbox.insert("$vars".into(), Value::Object(vars));
-        sandbox.insert("$flow".into(), json!({"chatflowId": ctx.flow_id, "sessionId": ctx.session_id, "chatId": ctx.chat_id, "input": ctx.input, "state": ctx.state}));
-        Ok(match self.run_javascript(code, sandbox).await? {
-            Value::String(s) => s,
-            Value::Null => String::new(),
-            other => other.to_string(),
-        })
+        let input = json!({
+            "args": args,
+            "vars": vars,
+            "flow": {"chatflowId": ctx.flow_id, "sessionId": ctx.session_id, "chatId": ctx.chat_id, "input": ctx.input, "state": ctx.state},
+        });
+        let limit = Duration::from_millis(self.state.cfg.sandbox_timeout_ms);
+        let client = vibeflow_llm::http_client();
+        match vibeflow_tool_runtime::run(client, wasm, input, limit, self.cancel.clone()).await {
+            Ok(out) => {
+                for line in &out.logs {
+                    tracing::info!(target: "vibeflow::tool", "{line}");
+                }
+                Ok(vibeflow_tools_native::truncate(
+                    out.text,
+                    self.state.tool_env.max_output,
+                ))
+            }
+            Err(RunError::Cancelled) => Err(NodeError::Aborted),
+            Err(e) => Err(msg(e)),
+        }
     }
 }
 
@@ -486,7 +507,7 @@ impl Tool for FlowTool {
     }
 }
 
-/// A JavaScript tool created in the Tools page.
+/// A tool in Rust created in the Tools page.
 struct CustomTool {
     services: HostServices,
     row: Map<String, Value>,
@@ -528,14 +549,14 @@ impl Tool for CustomTool {
         json!({"type": "object", "properties": props, "required": required})
     }
     async fn call(&self, args: Value, ctx: &ToolCallContext) -> Result<String, NodeError> {
-        let mut sandbox = Map::new();
+        let mut given = Map::new();
         for p in self.properties() {
             let Some(name) = p["property"].as_str() else {
                 continue;
             };
             match args.get(name).filter(|v| !v.is_null()) {
                 Some(v) => {
-                    sandbox.insert(format!("${name}"), v.clone());
+                    given.insert(name.into(), v.clone());
                 }
                 None if p["required"] == true => {
                     return Err(NodeError::Message(format!("{name} is required")));
@@ -543,9 +564,7 @@ impl Tool for CustomTool {
                 None => {}
             }
         }
-        self.services
-            .run_tool_code(str_col(&self.row, "func"), sandbox, ctx)
-            .await
+        self.services.run_custom_tool(&self.row, given, ctx).await
     }
 }
 
@@ -567,16 +586,15 @@ impl Tool for OperationTool {
     fn schema(&self) -> Value {
         self.kit.operations[self.at].schema.clone()
     }
-    async fn call(&self, args: Value, ctx: &ToolCallContext) -> Result<String, NodeError> {
+    async fn call(&self, args: Value, _: &ToolCallContext) -> Result<String, NodeError> {
         let op = &self.kit.operations[self.at];
-        let sandbox = self
-            .kit
-            .variables(op, &args)
-            .map_err(|e| NodeError::Message(format!("{}: {e}", op.name)))?;
-        let out = self
-            .services
-            .run_tool_code(&self.kit.code, sandbox, ctx)
-            .await?;
+        let limit = Duration::from_millis(self.services.state.cfg.sandbox_timeout_ms);
+        let client = vibeflow_llm::http_client();
+        let out = tokio::select! {
+            r = self.kit.send(&client, op, &args, limit) => r,
+            _ = self.services.cancel.cancelled() => return Err(NodeError::Aborted),
+        }
+        .map_err(|e| NodeError::Message(format!("{}: {e}", op.name)))?;
         Ok(vibeflow_tools_native::truncate(
             out,
             self.services.state.tool_env.max_output,

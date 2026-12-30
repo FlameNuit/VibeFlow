@@ -1,8 +1,8 @@
 {
-  "name": "send_message_to_slack_channel",
-  "description": "Send message to Slack channel",
-  "color": "linear-gradient(rgb(155,190,84), rgb(176,69,245))",
-  "iconSrc": "",
-  "schema": "[{\"id\":1,\"property\":\"text\",\"description\":\"message to send\",\"type\":\"string\",\"required\":true}]",
-  "func": "const fetch = require('node-fetch');\nconst webhookUrl = 'YOUR-WEBHOOK-URL'\n\nconst body = {\n\t\"text\": $text\n};\n\nconst options = {\n\tmethod: 'POST',\n\theaders: {\n\t\t'Content-Type': 'application/json'\n\t},\n\tbody: JSON.stringify(body)\n};\n\nconst url = `${webhookUrl}`\n\ntry {\n\tconst response = await fetch(url, options);\n\tconst text = await response.text();\n\treturn text;\n} catch (error) {\n\tconsole.error(error);\n\treturn '';\n}"
+    "name": "send_message_to_slack_channel",
+    "description": "Send message to Slack channel",
+    "color": "linear-gradient(rgb(155,190,84), rgb(176,69,245))",
+    "iconSrc": "",
+    "schema": "[{\"id\":1,\"property\":\"text\",\"description\":\"message to send\",\"type\":\"string\",\"required\":true}]",
+    "func": "use vibeflow::*;\n\n/// Needs the variable SLACK_WEBHOOK_URL: the address of an incoming webhook.\npub fn run(input: &Input) -> Result<String> {\n    let answer = post(input.var(\"SLACK_WEBHOOK_URL\")?)\n        .json(json!({\"text\": input.text(\"text\")}))\n        .send()?\n        .ok()?;\n    Ok(answer.text())\n}\n"
 }

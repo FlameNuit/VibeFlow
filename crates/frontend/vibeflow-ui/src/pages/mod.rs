@@ -15,6 +15,7 @@ pub mod marketplaces;
 pub mod mcp;
 pub mod notes;
 pub mod ragtest;
+pub mod side;
 pub mod simple;
 pub mod team;
 pub mod tools;

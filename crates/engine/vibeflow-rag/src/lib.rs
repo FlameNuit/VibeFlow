@@ -10,6 +10,7 @@ mod fusion;
 mod html;
 pub mod keyword;
 mod office;
+pub mod preview;
 mod render;
 mod segment;
 mod services;

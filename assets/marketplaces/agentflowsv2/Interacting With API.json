@@ -917,7 +917,6 @@
                                 "returnDirect": "",
                                 "headers": "",
                                 "removeNulls": "",
-                                "customCode": "const fetch = require('node-fetch');\nconst url = $url;\nconst options = $options;\n\ntry {\n\tconst response = await fetch(url, options);\n\tconst resp = await response.json();\n\treturn JSON.stringify(resp);\n} catch (error) {\n\tconsole.error(error);\n\treturn '';\n}\n",
                                 "agentSelectedTool": "openAPIToolkit"
                             }
                         }

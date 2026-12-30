@@ -53,7 +53,11 @@ table!(CHAT_FLOW, "chat_flow", pk "id", gen true, composite [], created CU, upda
     ("id", T), ("name", T), ("flowData", T), ("deployed", B), ("isPublic", B), ("apikeyid", T), ("chatbotConfig", T),
     ("apiConfig", T), ("analytic", T), ("speechToText", T), ("textToSpeech", T), ("followUpPrompts", T), ("category", T),
     ("type", T), ("mcpServerConfig", T), ("webhookSecret", T), ("webhookSecretConfigured", B), ("workspaceId", T),
-    ("createdDate", D), ("updatedDate", D),
+    ("folderId", T), ("createdDate", D), ("updatedDate", D),
+]);
+
+table!(WORKFLOW_FOLDER, "workflow_folder", pk "id", gen true, composite [], created CU, updated UU, [
+    ("id", T), ("name", T), ("parentId", T), ("icon", T), ("workspaceId", T), ("createdDate", D), ("updatedDate", D),
 ]);
 
 table!(CHAT_MESSAGE, "chat_message", pk "id", gen true, composite [], created CU, updated &[], [
@@ -71,7 +75,7 @@ table!(CREDENTIAL, "credential", pk "id", gen true, composite [], created CU, up
 ]);
 
 table!(TOOL, "tool", pk "id", gen true, composite [], created CU, updated UU, [
-    ("id", T), ("name", T), ("description", T), ("color", T), ("iconSrc", T), ("schema", T), ("func", T), ("workspaceId", T),
+    ("id", T), ("name", T), ("description", T), ("color", T), ("iconSrc", T), ("schema", T), ("func", T), ("wasm", T), ("workspaceId", T),
     ("createdDate", D), ("updatedDate", D),
 ]);
 
@@ -226,7 +230,7 @@ table!(PROJECT_SPACE, "project_space", pk "id", gen true, composite [], created 
 
 table!(CHATBOT_SESSION, "chatbot_session", pk "id", gen true, composite [], created &["created_date"], updated &[], [
     ("id", T), ("title", T), ("title_is_generated", B), ("user_id", T), ("workspace_id", T), ("project_space_id", T),
-    ("default_agentflow_id", T), ("context_policy", T), ("created_date", D), ("last_activity_date", D),
+    ("default_agentflow_id", T), ("context_policy", T), ("tasks", T), ("created_date", D), ("last_activity_date", D),
 ]);
 
 table!(CHATBOT_MESSAGE, "chatbot_message", pk "id", gen true, composite [], created &["created_date"], updated &[], [
@@ -251,6 +255,7 @@ table!(NOTE_PREF, "note_pref", pk "id", gen true, composite [], created &[], upd
 
 pub static ALL_TABLES: &[&Table] = &[
     &CHAT_FLOW,
+    &WORKFLOW_FOLDER,
     &CHAT_MESSAGE,
     &CHAT_MESSAGE_FEEDBACK,
     &CREDENTIAL,

@@ -19,6 +19,12 @@ type Row = Map<String, Value>;
 const ENTITIES: &[(&str, &str, &Table, &[&str])] = &[
     (
         "agentflowv2",
+        "WorkflowFolder",
+        &schema::WORKFLOW_FOLDER,
+        &["id", "name", "parentId", "icon"],
+    ),
+    (
+        "agentflowv2",
         "AgentFlowV2",
         &schema::CHAT_FLOW,
         &[
@@ -28,6 +34,7 @@ const ENTITIES: &[(&str, &str, &Table, &[&str])] = &[
             "type",
             "category",
             "chatbotConfig",
+            "folderId",
         ],
     ),
     (
@@ -270,6 +277,14 @@ pub async fn import(
         .iter()
         .map(|f| str_col(f, "id").to_string())
         .collect();
+    // A flow of another export may name a folder that is not in the file.
+    let folders: HashSet<String> = data["WorkflowFolder"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|f| f["id"].as_str())
+        .map(|id| ids.get(id).cloned().unwrap_or_else(|| id.to_string()))
+        .collect();
     let mut done: Vec<(&Table, String)> = vec![];
     let mut counts = Map::new();
     let mut moved: Vec<String> = vec![];
@@ -285,7 +300,16 @@ pub async fn import(
                 for v in r.values_mut() {
                     remap(v, &ids);
                 }
+                for k in ["folderId", "parentId"] {
+                    if r.get(k).is_some_and(|v| !v.as_str().is_some_and(|f| folders.contains(f))) {
+                        r.insert(k.into(), Value::Null);
+                    }
+                }
                 match *key {
+                    "WorkflowFolder" => {
+                        let icon = r.get("icon").map(crate::folders::icon);
+                        r.insert("icon".into(), icon.transpose()?.unwrap_or(Value::Null));
+                    }
                     "AgentFlowV2" => {
                         let mut flow = vibeflow_flow_model::FlowData::parse(str_col(
                             &r, "flowData",

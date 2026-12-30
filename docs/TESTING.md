@@ -71,6 +71,34 @@ python scripts\gen_tracker_state.py; python scripts\gen_tracker.py
 
 ## Résultats
 
+### Version 2.0 — 30 décembre 2026, dans l'application
+
+Construction de débogage, navigateur Chromium, base de la version 1.0 migrée au démarrage.
+
+| Essai | Résultat |
+|---|---|
+| Un agent lance `python -m http.server` en arrière-plan : le navigateur intégré s'ouvre seul sur la page | conforme |
+| Dans cette page : clic et saisie au clavier de l'utilisateur ; `browser_click` de l'agent sur la même page | conforme |
+| Fichiers du workspace ; aperçus Markdown, PDF, Word, PowerPoint et image | conforme |
+| Task List : tâches et sous-tâches, vérifications, conservées après l'arrêt du serveur, bouton « Resume » | conforme |
+| Dossier avec icône PNG, sous-dossier, glisser-déposer, classement à l'enregistrement, même classement dans la liste du ChatBot | conforme |
+| Deux workflows en même temps dans deux onglets, onglets retrouvés après rechargement | conforme |
+| Outil JavaScript de la 1.0 marqué « To convert to Rust », réécrit en Rust, compilé puis appelé par un agent | conforme |
+| Écrans de 1440, 1024 et 420 px de large, thèmes clair et sombre | conforme après correction à 1024 px |
+
+**Vrai modèle** : Ollama `qwen3.5:4b-q4_K_M` sur processeur, contexte de 12 288 jetons. Demande en quatre étapes : liste des tâches tenue à jour à
+chaque étape, deux fichiers écrits, outil en Rust `add_numbers` appelé (19 + 23 = 42), 17 min. Premier essai : Ollama a abandonné le chargement
+du modèle, machine chargée par des compilations. Le contexte par défaut d'Ollama (4 096 jetons) est trop petit pour ce travail : réglez `numCtx`.
+
+`cargo test --workspace --exclude vibeflow-desktop` : **566 réussis, 0 échec, 7 ignorés** (ils demandent un vrai serveur ou une installation à part),
+programmes de test lancés un à un. Tests d'API aussi avec `VIBEFLOW_TEST_QUEUE=1` : 134 réussis, 0 échec.
+
+**Paquets Windows 2.0**, `scripts\test_packages.ps1` : 20 contrôles, 0 échec.
+
+- Version portable : démarrage, interface incluse, écoute sur `127.0.0.1` seulement, données dans le dossier `data` voisin.
+- Installateur : installation silencieuse, raccourcis, démarrage, puis désinstallation complète ; dossier de données de l'utilisateur inchangé.
+- Dossier de données vide créé par le programme 1.0 livré, puis ouvert par le programme 2.0 livré : base migrée, `integrity_check` conforme.
+
 ### Contrat de l'API d'origine et widget officiel — 29 décembre 2026 (date de l'horloge de la machine)
 
 | Essai | Résultat |
@@ -960,7 +988,7 @@ sans arrêt du serveur.
   le micro et la lecture à voix haute depuis un autre site, un déplacement du bouton à la vraie souris (événements simulés).
 - Pages de l'installateur à la souris, et Windows 10.
 - DynamoDB et SNS avec un vrai compte AWS ; SQL de la table Supabase jamais exécuté ; chargeur Playwright avec Edge ou Chromium et dans un conteneur.
-- Serena, Playwright et Chrome DevTools en conditions réelles : leur premier lancement télécharge des paquets.
+- Navigateur intégré sous Linux et macOS, et en mode queue avec des workers séparés.
 - Excel et PowerPoint : fichiers produits par LibreOffice, Google Sheets ou Numbers ; très gros classeurs ; pourcentages et formats
   monétaires, écrits comme des nombres simples (0,6 pour 60 %).
 - PDF scannés et pages dessinées : documents de vrais scanners (JBIG2, JPEG 2000) ; une page scannée dans un chat avec un vrai modèle ;

@@ -22,7 +22,14 @@ use vibeflow_node_api::runtime::{
 };
 use vibeflow_node_api::{Document, NodeError};
 
-const MAX_TOOL_TURNS: usize = 25;
+/// Turns of tool calls of one agent. A request broken down into tasks takes many of them.
+const MAX_TOOL_TURNS: usize = 100;
+
+fn max_tool_turns() -> usize {
+    let asked = std::env::var("VIBEFLOW_AGENT_MAX_TURNS").ok();
+    let asked = asked.and_then(|v| v.trim().parse().ok());
+    asked.filter(|n| *n > 0).unwrap_or(MAX_TOOL_TURNS)
+}
 
 /// Tool name accepted by every provider: `[a-zA-Z0-9_-]{1,64}`.
 pub fn sanitize_tool_name(s: &str) -> String {
@@ -85,6 +92,23 @@ impl Registry {
             .find(|n| self.find(n).is_none())
             .unwrap_or(n)
     }
+}
+
+/// Names of the tools and of the servers selected on the node.
+fn chosen_tools(ctx: &NodeRunContext) -> Vec<String> {
+    [
+        ("agentTools", "agentSelectedTool"),
+        ("agentMcpServers", "agentSelectedMcpServer"),
+    ]
+    .iter()
+    .flat_map(|(list, key)| {
+        let list = as_array(ctx.inputs.get(*list));
+        list.into_iter()
+            .filter_map(|t| Some(text(t.get(*key)?)))
+            .collect::<Vec<_>>()
+    })
+    .filter(|n| !n.is_empty())
+    .collect()
 }
 
 async fn build_registry(
@@ -293,10 +317,30 @@ impl AgentflowNode for AgentNode {
         } else {
             ctx.services.skills(&skill_names).await?
         };
-        let reg = build_registry(ctx, &skills).await?;
+        let mut reg = build_registry(ctx, &skills).await?;
         let stream = ctx.is_last_node && ctx.streaming && cfg_bool(&config, "streaming", true);
         let schema = structured_schema(&as_array(ctx.inputs.get("agentStructuredOutput")));
         let tc = ctx.tool_ctx();
+        let companions = ctx.services.companions(&tc, &chosen_tools(ctx)).await?;
+        for tool in companions.tools {
+            // A tool of the node with the same name comes first.
+            let name = tool.name();
+            if reg.find(&name).is_none() {
+                reg.specs.push(ToolSpec {
+                    name: name.clone(),
+                    description: tool.description(),
+                    parameters: tool.schema(),
+                });
+                let requires_approval = false;
+                reg.tools.push((
+                    name,
+                    AgentTool::External {
+                        tool,
+                        requires_approval,
+                    },
+                ));
+            }
+        }
         let mut turn = Turn {
             used_tools: vec![],
             source_documents: vec![],
@@ -332,6 +376,9 @@ impl AgentflowNode for AgentNode {
                 }
                 _ => {
                     let (mut m, u) = build_messages(ctx, "agent", model.as_ref()).await?;
+                    if !companions.instructions.is_empty() {
+                        m.insert(0, ChatMessage::system(companions.instructions));
+                    }
                     if !skills.is_empty() {
                         let list = skills
                             .iter()
@@ -380,7 +427,8 @@ impl AgentflowNode for AgentNode {
         }
 
         let mut last = None;
-        for _ in 0..MAX_TOOL_TURNS {
+        let max_turns = max_tool_turns();
+        for _ in 0..max_turns {
             ctx.check_cancelled()?;
             if let Some(content) = direct.take() {
                 if schema.is_none() {
@@ -467,7 +515,7 @@ impl AgentflowNode for AgentNode {
             Some(r) => r,
             None => {
                 return Err(NodeError::Message(format!(
-                    "Agent stopped after {MAX_TOOL_TURNS} tool calling iterations"
+                    "Agent stopped after {max_turns} tool calling iterations"
                 )));
             }
         };

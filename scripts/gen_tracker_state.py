@@ -20,6 +20,11 @@ WEB = "docs/TESTING.md (navigateur)"
 
 # --- vérifié -------------------------------------------------------------------------------------
 VALID = {
+    "V2-TOOLS": "vibeflow-tool-runtime::tests::*, " + API + "custom_tool_in_rust_and_custom_function, " + TOOL + "code_is_read_and_changed_by_symbol",
+    "V2-BROWSER": "vibeflow-browser::tests::*, " + TOOL + "agents_test_a_page_in_the_integrated_browser",
+    "V2-FILES": API_P + "panel::files_of_the_workspace_are_shown, vibeflow-rag::preview::tests::*",
+    "V2-TASKS": API_P + "panel::an_agent_keeps_the_list_of_its_tasks",
+    "V2-FOLDERS": API_P + "panel::workflows_are_classified_in_folders",
     "F-03-10": API + "agentflow_crud_and_prediction",
     "F-08-01": API + "credentials_are_never_returned_in_clear",
     "F-08-02": API + "credentials_are_never_returned_in_clear",

@@ -18,6 +18,16 @@ MATRICE = ROOT.parent / "PLAN_REIMPLEMENTATION_FLOWISE_RUST_WASM" / "MATRICE_COU
 STATE = ROOT / "scripts" / "tracker_state.json"
 OUT = ROOT / "IMPLEMENTATION_TRACKER.md"
 
+# Demandes de la version 2.0, absentes de la matrice de la 1.0.
+V2 = [
+    ("V2-TOOLS", "Outils et outils personnalisés exclusivement en Rust", "VF-ADR-54", "vibeflow-tool-runtime ; vibeflow-tools-native"),
+    ("V2-BROWSER", "Navigateur intégré au ChatBot, ouvert par un serveur local, utilisable par les agents", "VF-ADR-55", "vibeflow-browser ; vibeflow-ui::pages::side"),
+    ("V2-FILES", "Explorateur de fichiers et aperçus .md, .pdf, .docx, .pptx", "VF-ADR-56", "vibeflow-api::side_panel ; vibeflow-rag::preview"),
+    ("V2-TASKS", "Task List : tâches, sous-tâches, vérification, reprise", "VF-ADR-57", "vibeflow-api::companions ; vibeflow-ui::tasks"),
+    ("V2-FOLDERS", "Dossiers de workflows, glisser-déposer, icônes PNG, liste du ChatBot", "VF-ADR-58", "vibeflow-api::folders ; vibeflow-ui::folders"),
+    ("V2-TABS", "Plusieurs conversations du ChatBot en onglets", "VF-ADR-58", "vibeflow-ui::pages::chatbot"),
+]
+
 ETATS = [
     "Non commencée", "En analyse", "Prête à développer", "En développement", "Implémentée",
     "En test", "Validée", "Partiellement implémentée", "Bloquée", "Hors périmètre",
@@ -71,7 +81,7 @@ def priorite(r):
     rid, sec = r["id"], r["section"]
     if r["statut"] == "Modifié intentionnellement" and "Retiré" in r["remarque"]:
         return "—"
-    p0 = ("F-03", "F-04", "F-08", "F-09", "F-22", "F-28", "F-29", "X-CA-API", "X-CA-AUTH", "X-CA-ENG", "X-CA-SSE", "X-CA-DB", "X-CA-CRYPT", "X-VF")
+    p0 = ("F-03", "F-04", "F-08", "F-09", "F-22", "F-28", "F-29", "X-CA-API", "X-CA-AUTH", "X-CA-ENG", "X-CA-SSE", "X-CA-DB", "X-CA-CRYPT", "X-VF", "V2")
     p1 = ("F-06", "F-07", "F-10", "F-11", "F-23", "F-27", "F-30", "F-31", "X-CA-PKG", "X-CA-UI", "X-CA-DS", "X-CAT")
     if rid.startswith(p0):
         return "P0"
@@ -90,6 +100,7 @@ def main():
     rows = parse()
     if not rows:
         sys.exit("matrice introuvable ou vide : " + str(MATRICE))
+    rows += [dict(id=i, nom=n, doc="ARCHITECTURE_DECISIONS.md", module=m, critere=a, statut="", remarque="", section="Version 2.0") for i, n, a, m in V2]
     state = json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {}
     exact = {k: v for k, v in state.items() if not k.endswith("*")}
     prefixes = sorted(((k[:-1], v) for k, v in state.items() if k.endswith("*")), key=lambda kv: -len(kv[0]))

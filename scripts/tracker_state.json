@@ -712,6 +712,30 @@
   "etat": "Validée",
   "tests": "vibeflow-api::notes::tests::search_in_names_and_content"
  },
+ "V2-BROWSER": {
+  "etat": "Validée",
+  "tests": "vibeflow-browser::tests::*, vibeflow-tools-native::tests::agents_test_a_page_in_the_integrated_browser · docs/TESTING.md (navigateur)"
+ },
+ "V2-FILES": {
+  "etat": "Validée",
+  "tests": "vibeflow-api/tests/api/panel::files_of_the_workspace_are_shown, vibeflow-rag::preview::tests::* · docs/TESTING.md (navigateur)"
+ },
+ "V2-FOLDERS": {
+  "etat": "Validée",
+  "tests": "vibeflow-api/tests/api/panel::workflows_are_classified_in_folders · docs/TESTING.md (navigateur)"
+ },
+ "V2-TABS": {
+  "etat": "Validée",
+  "tests": "docs/TESTING.md (navigateur)"
+ },
+ "V2-TASKS": {
+  "etat": "Validée",
+  "tests": "vibeflow-api/tests/api/panel::an_agent_keeps_the_list_of_its_tasks · docs/TESTING.md (navigateur)"
+ },
+ "V2-TOOLS": {
+  "etat": "Validée",
+  "tests": "vibeflow-tool-runtime::tests::*, vibeflow-api/tests/api/main.rs::custom_tool_in_rust_and_custom_function, vibeflow-tools-native::tests::code_is_read_and_changed_by_symbol · docs/TESTING.md (navigateur)"
+ },
  "X-CA-AF-1": {
   "etat": "Validée",
   "tests": "vibeflow-engine::tests::start_llm_streams_and_finishes"

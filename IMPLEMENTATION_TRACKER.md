@@ -22,11 +22,11 @@
 | En développement | 0 |
 | Implémentée | 74 |
 | En test | 0 |
-| Validée | 212 |
+| Validée | 218 |
 | Partiellement implémentée | 22 |
 | Bloquée | 0 |
 | Hors périmètre | 32 |
-| **Total** | **385** |
+| **Total** | **391** |
 
 ### 01 — Rubrique « Chatflows » (liste et cycle de vie des flows)
 
@@ -577,3 +577,14 @@
 | X-VF-HOME | Page d'accueil ChatBot (E7) | `04_EVOLUTIONS_VIBEFLOW.md §3.5, NAVIGATION_ET_LAYOUT.md` | vibeflow-ui::app | P0 | Validée | docs/TESTING.md (navigateur) | CA-VF-4 |
 | X-VF-MARKET | Marketplace local et modèle DEFAULT OLLAMA AGENT (E14) | `04_EVOLUTIONS_VIBEFLOW.md §3.12` | assets/marketplaces | P0 | Validée | docs/TESTING.md (navigateur) | CA-VF-6 |
 | X-VF-SCOPE | Retrait des chatflows, agentflows V1, assistants et de 107 nœuds (E2–E4) | `04_EVOLUTIONS_VIBEFLOW.md §3.2` | — | P0 | Implémentée | — | CA-VF-2 |
+
+### Version 2.0
+
+| ID | Fonctionnalité | Document source | Module | Priorité | État | Tests | Validation |
+|---|---|---|---|---|---|---|---|
+| V2-TOOLS | Outils et outils personnalisés exclusivement en Rust | `ARCHITECTURE_DECISIONS.md` | vibeflow-tool-runtime ; vibeflow-tools-native | P0 | Validée | vibeflow-tool-runtime::tests::*, vibeflow-api/tests/api/main.rs::custom_tool_in_rust_and_custom_function, vibeflow-tools-native::tests::code_is_read_and_changed_by_symbol · docs/TESTING.md (navigateur) | VF-ADR-54 |
+| V2-BROWSER | Navigateur intégré au ChatBot, ouvert par un serveur local, utilisable par les agents | `ARCHITECTURE_DECISIONS.md` | vibeflow-browser ; vibeflow-ui::pages::side | P0 | Validée | vibeflow-browser::tests::*, vibeflow-tools-native::tests::agents_test_a_page_in_the_integrated_browser · docs/TESTING.md (navigateur) | VF-ADR-55 |
+| V2-FILES | Explorateur de fichiers et aperçus .md, .pdf, .docx, .pptx | `ARCHITECTURE_DECISIONS.md` | vibeflow-api::side_panel ; vibeflow-rag::preview | P0 | Validée | vibeflow-api/tests/api/panel::files_of_the_workspace_are_shown, vibeflow-rag::preview::tests::* · docs/TESTING.md (navigateur) | VF-ADR-56 |
+| V2-TASKS | Task List : tâches, sous-tâches, vérification, reprise | `ARCHITECTURE_DECISIONS.md` | vibeflow-api::companions ; vibeflow-ui::tasks | P0 | Validée | vibeflow-api/tests/api/panel::an_agent_keeps_the_list_of_its_tasks · docs/TESTING.md (navigateur) | VF-ADR-57 |
+| V2-FOLDERS | Dossiers de workflows, glisser-déposer, icônes PNG, liste du ChatBot | `ARCHITECTURE_DECISIONS.md` | vibeflow-api::folders ; vibeflow-ui::folders | P0 | Validée | vibeflow-api/tests/api/panel::workflows_are_classified_in_folders · docs/TESTING.md (navigateur) | VF-ADR-58 |
+| V2-TABS | Plusieurs conversations du ChatBot en onglets | `ARCHITECTURE_DECISIONS.md` | vibeflow-ui::pages::chatbot | P0 | Validée | docs/TESTING.md (navigateur) | VF-ADR-58 |
