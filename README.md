@@ -2,6 +2,8 @@
 
 <img src="crates/frontend/vibeflow-ui/public/logo.png" alt="Logo de VibeFlow" width="128">
 
+**🇫🇷 Français** · [🇬🇧 English](README.en.md)
+
 # VibeFlow 🇨🇲
 
 **Créez des agents IA et des workflows en les dessinant.**<br>
